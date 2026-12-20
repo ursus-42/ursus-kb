@@ -1,0 +1,8 @@
+/config.php
+/config.php.tmp
+/storage/*
+!/storage/.htaccess
+!/storage/index.html
+/dist/
+/vendor/
+.DS_Store
