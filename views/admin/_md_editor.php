@@ -32,6 +32,16 @@ $snippets ??= [];
     <span class="tb-group">
       <?= $b('bold', 'bold', 'Fett', 'Strg+B', ' aria-pressed="false"') ?><?= $b('italic', 'italic', 'Kursiv', 'Strg+I', ' aria-pressed="false"') ?><?= $b('strike', 'strike', 'Durchgestrichen', 'Strg+Umschalt+S', ' aria-pressed="false"') ?><?= $b('code', 'code', 'Code im Text', 'Strg+E', ' aria-pressed="false"') ?>
     </span>
+    <details class="mde-menu mde-color" title="Schriftfarbe">
+      <summary aria-label="Schriftfarbe"><span class="mde-a">A</span><span class="mde-a-bar" data-farbe-now=""></span><?= icon('chevron') ?></summary>
+      <div class="mde-menu-list mde-colors" role="menu">
+        <?php foreach (\App\Domain\Markdown::FARBEN as $f): ?>
+        <button type="button" role="menuitem" data-md="farbe" data-color="<?= e($f) ?>"><span class="sw-farbe farbe-bg-<?= e($f) ?>"></span><span class="farbe-<?= e($f) ?>"><?= e(['blau' => 'Blau', 'rot' => 'Rot', 'orange' => 'Orange', 'gruen' => 'Grün', 'grau' => 'Grau'][$f]) ?></span></button>
+        <?php endforeach ?>
+        <hr>
+        <button type="button" role="menuitem" data-md="farbe" data-color=""><span class="sw-farbe sw-none"></span>Keine Farbe</button>
+      </div>
+    </details>
     <span class="tb-group">
       <?= $b('ul', 'list-ul', 'Aufzählung', '', ' aria-pressed="false"') ?><?= $b('ol', 'list-ol', 'Nummerierung', '', ' aria-pressed="false"') ?>
     </span>
@@ -40,7 +50,7 @@ $snippets ??= [];
       <label class="md-upload" title="Bild einfügen (auch mit Strg+V oder Ziehen)"><?= icon('image') ?><span class="sr-only">Bild einfügen</span><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-upload="<?= e(url('/admin/bilder')) ?>"></label>
       <?= $b('table', 'table', 'Tabelle einfügen') ?>
     </span>
-    <details class="mde-menu">
+    <details class="mde-menu mde-insert">
       <summary><?= icon('plus') ?> Einfügen <?= icon('chevron') ?></summary>
       <div class="mde-menu-list" role="menu">
         <button type="button" role="menuitem" data-md="callout" data-kind="HINWEIS"><span class="sw sw-info"></span>Hinweis</button>
@@ -62,6 +72,17 @@ $snippets ??= [];
         <?php endif ?>
       </div>
     </details>
+    <span class="tb-group mde-image-tools" hidden>
+      <span class="tb-label">Bild:</span>
+      <button type="button" data-md="imgFrame" aria-pressed="false" title="Rahmen ein/aus">Rahmen</button>
+      <button type="button" data-md="imgAlign" data-align="links" aria-pressed="false" title="Links ausrichten">Links</button>
+      <button type="button" data-md="imgAlign" data-align="mitte" aria-pressed="false" title="Zentrieren">Mitte</button>
+      <button type="button" data-md="imgAlign" data-align="rechts" aria-pressed="false" title="Rechts ausrichten">Rechts</button>
+      <button type="button" data-md="imgSize" title="Originalgrösse (zum Verkleinern an einer Ecke ziehen)">Originalgrösse</button>
+      <button type="button" data-md="imgAlt" title="Beschreibung (Alternativtext) ändern">Beschreibung …</button>
+      <label class="md-upload md-text" title="Anderes Bild wählen">Ersetzen …<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-replace></label>
+      <button type="button" data-md="imgDelete" title="Bild entfernen">Entfernen</button>
+    </span>
     <span class="tb-group mde-table-tools" hidden>
       <span class="tb-label">Tabelle:</span>
       <button type="button" data-md="rowBefore" title="Zeile oberhalb einfügen">+ Zeile oben</button>
@@ -80,11 +101,14 @@ $snippets ??= [];
     <summary>Hilfe zum Editor</summary>
     <p><strong>Normal</strong> bearbeitet den Text wie in Word (Strg+B fett, Strg+I kursiv, Strg+K Link, Strg+Z/Y rückgängig/wiederholen;
       Bilder und Screenshots mit Strg+V oder per Ziehen; Text aus Word und Outlook wird beim Einfügen bereinigt). Steht der Cursor in einer Tabelle,
-      erscheinen die Tabellenwerkzeuge. <strong>Markdown</strong> zeigt die gespeicherte Form, <strong>Vorschau</strong> zeigt
+      erscheinen die Tabellenwerkzeuge; ein angeklicktes Bild zeigt die Bildwerkzeuge (Rahmen, Ausrichtung, Beschreibung) und lässt sich an
+      den Ecken grösser oder kleiner ziehen. <strong>Markdown</strong> zeigt die gespeicherte Form, <strong>Vorschau</strong> zeigt
       den Beitrag wie öffentlich (mit eingebundenen Bausteinen). Die gewählte Ansicht merkt sich der Browser.</p>
     <p>Markdown: <code>## Zwischentitel</code>, <code>**fett**</code>, <code>*kursiv*</code>, <code>- Liste</code>, <code>1. Liste</code>, <code>[Text](https://…)</code>,
       <code>![Beschreibung](/media/…)</code>, Tabellen mit <code>| a | b |</code>, Code mit <code>```</code>.<br>
       Hinweiskasten: <code>&gt; [!HINWEIS]</code> bzw. TIPP, WICHTIG, WARNUNG, ACHTUNG – Folgezeilen mit <code>&gt;</code>.<br>
-      Baustein einbinden: <code>{{include:schluessel}}</code> auf eigener Zeile.</p>
+      Baustein einbinden: <code>{{include:schluessel}}</code> auf eigener Zeile.<br>
+      Bild mit Rahmen, zentriert, 480 px breit: <code>![Text](/media/…){.rahmen .mitte width=480}</code>; Schriftfarbe: <code>[Text]{.rot}</code>
+      (blau, rot, orange, gruen, grau).</p>
   </details>
 </div>

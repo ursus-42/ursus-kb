@@ -203,7 +203,7 @@ final class ApiController
             'title' => $a['title'], 'summary' => $a['summary'], 'body' => $a['body'],
             'tags' => Tags::ofArticle((int)$a['id']), 'categories' => Articles::categoryIds((int)$a['id']),
         ];
-        View::json(self::summary($a) + ['published' => $published, 'working' => Articles::working($a), 'review_note' => $a['review_note']]);
+        View::json(self::summary($a) + ['version' => Articles::version((int)$a['id'])['label'] ?? null, 'published' => $published, 'working' => Articles::working($a), 'review_note' => $a['review_note']]);
     }
 
     private static function payload(Request $r): array

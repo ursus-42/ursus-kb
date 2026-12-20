@@ -59,10 +59,16 @@
       case 'hr': block(ta, '---'); break;
       case 'table': block(ta, '| Spalte 1 | Spalte 2 |\n| --- | --- |\n| Wert | Wert |'); break;
       case 'callout': block(ta, '> [!' + b.getAttribute('data-kind') + ']\n> Text'); break;
+      case 'farbe': if (b.getAttribute('data-color')) { wrap(ta, '[', ']{.' + b.getAttribute('data-color') + '}', 'Text'); } break;
     }
   }
   function visualAction(ed, what, b) {
     var c = ed.chain().focus();
+    // Bild bleibt nach einer Änderung ausgewählt (Bildleiste bleibt sichtbar)
+    function imgUpdate(attrs) {
+      var pos = ed.state.selection.from;
+      ed.chain().focus().updateAttributes('image', attrs).setNodeSelection(pos).run();
+    }
     switch (what) {
       case 'undo': c.undo().run(); break;
       case 'redo': c.redo().run(); break;
@@ -84,6 +90,20 @@
       case 'delcol': c.deleteColumn().run(); break;
       case 'deltable': c.deleteTable().run(); break;
       case 'callout': c.setCallout(b.getAttribute('data-kind')).run(); break;
+      case 'farbe': if (b.getAttribute('data-color')) { c.setFarbe(b.getAttribute('data-color')).run(); } else { c.unsetFarbe().run(); } break;
+      case 'imgFrame': imgUpdate({ frame: !ed.getAttributes('image').frame }); break;
+      case 'imgAlign': {
+        var al = b.getAttribute('data-align');
+        imgUpdate({ align: ed.getAttributes('image').align === al ? null : al });
+        break;
+      }
+      case 'imgSize': imgUpdate({ width: null, height: null }); break;
+      case 'imgAlt': {
+        var alt = window.prompt('Beschreibung des Bildes (für Screenreader und Suchmaschinen):', ed.getAttributes('image').alt || '');
+        if (alt !== null) { ed.chain().focus().updateAttributes('image', { alt: alt.trim() }).run(); } else { ed.commands.focus(); }
+        break;
+      }
+      case 'imgDelete': c.deleteSelection().run(); break;
     }
   }
   function editLink(ed) {
@@ -123,7 +143,9 @@
     var tabs = box.querySelectorAll('.mde-tabs [data-mode]');
     var fmt = bar.querySelector('select[data-md-format]');
     var tableTools = bar.querySelector('.mde-table-tools');
-    var menu = bar.querySelector('details.mde-menu');
+    var imageTools = bar.querySelector('.mde-image-tools');
+    var colorBar = bar.querySelector('[data-farbe-now]');
+    var menus = bar.querySelectorAll('details.mde-menu');
     var up = bar.querySelector('input[data-upload]');
     var api = null, synced = ta.value, mode = 'markdown';
     var hasVisual = !!(window.KbEditor && window.KbEditor.create);
@@ -132,6 +154,8 @@
       if (!api || mode !== 'normal') {
         bar.querySelectorAll('[aria-pressed]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
         tableTools.hidden = true;
+        imageTools.hidden = true;
+        colorBar.setAttribute('data-farbe-now', '');
         return;
       }
       var ed = api.editor;
@@ -145,6 +169,14 @@
       if (ed.isActive('codeBlock')) { v = 'codeblock'; }
       fmt.value = v;
       tableTools.hidden = !ed.isActive('table');
+      var isImg = ed.isActive('image');
+      imageTools.hidden = !isImg;
+      if (isImg) {
+        var ia = ed.getAttributes('image');
+        imageTools.querySelector('[data-md="imgFrame"]').setAttribute('aria-pressed', ia.frame ? 'true' : 'false');
+        imageTools.querySelectorAll('[data-md="imgAlign"]').forEach(function (x) { x.setAttribute('aria-pressed', ia.align === x.getAttribute('data-align') ? 'true' : 'false'); });
+      }
+      colorBar.setAttribute('data-farbe-now', ed.getAttributes('farbe').color || '');
       bar.querySelector('button[data-md="undo"]').disabled = !ed.can().undo();
       bar.querySelector('button[data-md="redo"]').disabled = !ed.can().redo();
     }
@@ -201,7 +233,7 @@
       if (!b) { return; }
       var what = b.getAttribute('data-md');
       if (mode === 'normal' && api) { visualAction(api.editor, what, b); } else { mdAction(ta, what, b); }
-      if (menu && menu.contains(b)) { menu.open = false; }
+      menus.forEach(function (mn) { if (mn.contains(b)) { mn.open = false; } });
     });
     fmt.addEventListener('change', function () {
       var v = fmt.value;
@@ -217,17 +249,18 @@
       }
     });
     // Menü «Einfügen» schliesst bei Klick daneben oder Escape
-    if (menu) {
+    menus.forEach(function (menu) {
       document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) { menu.open = false; } });
       menu.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); } });
-    }
+      menu.addEventListener('toggle', function () { if (menu.open) { menus.forEach(function (o) { if (o !== menu) { o.open = false; } }); } });
+    });
     var inc = bar.querySelector('select[data-md-include]');
     if (inc) {
       inc.addEventListener('change', function () {
         if (!inc.value) { return; }
         if (mode === 'normal' && api) { api.editor.chain().focus().insertInclude(inc.value).run(); } else { block(ta, '{{include:' + inc.value + '}}'); }
         inc.value = '';
-        if (menu) { menu.open = false; }
+        menus.forEach(function (mn) { mn.open = false; });
       });
     }
     if (up) {
@@ -237,6 +270,15 @@
           if (!img) { return; }
           if (mode === 'normal' && api) { api.editor.chain().focus().setImage({ src: img.src, alt: img.alt }).run(); } else { block(ta, img.markdown); }
         }).finally(function () { up.value = ''; });
+      });
+    }
+    var repl = bar.querySelector('input[data-replace]');
+    if (repl && up) {
+      repl.addEventListener('change', function () {
+        if (!repl.files.length || !api) { return; }
+        uploadImage(up.getAttribute('data-upload'), repl.files[0]).then(function (img) {
+          if (img) { api.editor.chain().focus().updateAttributes('image', { src: img.src, alt: api.editor.getAttributes('image').alt || img.alt }).run(); }
+        }).finally(function () { repl.value = ''; });
       });
     }
     // Vor dem Speichern den aktuellen Stand übernehmen

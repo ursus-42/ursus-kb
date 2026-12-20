@@ -4,7 +4,7 @@
  * Die Markdown-Ausgabe passt zum Darsteller der App (Parsedown): Zeilenumbruch = zwei Leerzeichen,
  * Tabellen immer als Markdown-Tabelle (Zellen einzeilig), kein HTML.
  */
-import { Editor, Node, mergeAttributes } from '@tiptap/core';
+import { Editor, Node, Mark, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
@@ -16,6 +16,9 @@ export const KINDS = {
   HINWEIS: 'Hinweis', TIPP: 'Tipp', WICHTIG: 'Wichtig', WARNUNG: 'Warnung', ACHTUNG: 'Achtung',
   NOTE: 'Hinweis', TIP: 'Tipp', IMPORTANT: 'Wichtig', WARNING: 'Warnung', CAUTION: 'Achtung',
 };
+export const FARBEN = { blau: 'Blau', rot: 'Rot', orange: 'Orange', gruen: 'Grün', grau: 'Grau' };
+const FARBE_RE = new RegExp('\\[([^\\[\\]]*?)\\]\\{\\.(' + Object.keys(FARBEN).join('|') + ')\\}', 'g');
+const IMGATTR_RE = /^\{([^{}<>\n]{1,80})\}/;
 const CALLOUT_RE = /^\[!([A-Za-z]+)\][ \t]*\n?/;
 const INCLUDE_RE = /^\{\{include:([a-z0-9][a-z0-9_-]*)\}\}$/;
 
@@ -133,6 +136,119 @@ const Break = HardBreak.extend({
   },
 });
 
+// Bild mit Rahmen, Ausrichtung und Breite: ![Text](url){.rahmen .mitte width=480}
+function parseImgAttrs(str) {
+  const o = { frame: false, align: null, width: null };
+  for (const t of str.trim().split(/\s+/)) {
+    if (t === '.rahmen') { o.frame = true; } else if (/^\.(links|mitte|rechts)$/.test(t)) { o.align = t.slice(1); } else {
+      const m = t.match(/^width=(\d{1,4})$/);
+      if (m && +m[1] >= 16) { o.width = Math.min(2000, +m[1]); } else { return null; }
+    }
+  }
+  return o;
+}
+export function imgSuffix(a) {
+  const p = [];
+  if (a.frame) { p.push('.rahmen'); }
+  if (a.align) { p.push('.' + a.align); }
+  if (a.width) { p.push('width=' + Math.round(a.width)); }
+  return p.length ? '{' + p.join(' ') + '}' : '';
+}
+const KbImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent(),
+      width: {
+        default: null,
+        parseHTML: (el) => { const w = parseInt(el.getAttribute('data-width') || el.getAttribute('width') || '', 10); return w > 0 ? w : null; },
+        renderHTML: (a) => (a.width ? { width: Math.round(a.width) } : {}),
+      },
+      height: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+      frame: {
+        default: false,
+        parseHTML: (el) => el.getAttribute('data-frame') === '1' || el.classList.contains('img-rahmen'),
+        renderHTML: (a) => (a.frame ? { class: 'img-rahmen' } : {}),
+      },
+      align: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-align') || ['links', 'mitte', 'rechts'].find((x) => el.classList.contains('img-' + x)) || null,
+        renderHTML: (a) => (a.align ? { class: 'img-' + a.align } : {}),
+      },
+    };
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state, node) {
+          const a = node.attrs;
+          state.write('![' + state.esc(a.alt || '') + '](' + String(a.src || '').replace(/[()]/g, '\\$&')
+            + (a.title ? ' "' + a.title.replace(/"/g, '\\"') + '"' : '') + ')' + imgSuffix(a));
+        },
+        parse: {
+          // markdown-it lässt {…} nach dem Bild als Text stehen → als Attribute ans Bild
+          updateDOM(element) {
+            element.querySelectorAll('img').forEach((img) => {
+              const t = img.nextSibling;
+              if (!t || t.nodeType !== 3) { return; }
+              const m = t.textContent.match(IMGATTR_RE);
+              const o = m && parseImgAttrs(m[1]);
+              if (!o) { return; }
+              if (o.frame) { img.setAttribute('data-frame', '1'); }
+              if (o.align) { img.setAttribute('data-align', o.align); }
+              if (o.width) { img.setAttribute('data-width', String(o.width)); }
+              t.textContent = t.textContent.slice(m[0].length);
+            });
+          },
+        },
+      },
+    };
+  },
+});
+
+// Schriftfarbe aus fester Auswahl: [Text]{.rot}
+const Farbe = Mark.create({
+  name: 'farbe',
+  excludes: 'farbe',
+  addAttributes() {
+    return {
+      color: {
+        default: 'rot',
+        parseHTML: (el) => el.getAttribute('data-farbe') || ((el.className || '').match(/farbe-([a-z]+)/) || [])[1] || 'rot',
+        renderHTML: (a) => ({ 'data-farbe': a.color, class: 'farbe-' + a.color }),
+      },
+    };
+  },
+  parseHTML() { return [{ tag: 'span[data-farbe]' }]; },
+  renderHTML({ HTMLAttributes }) { return ['span', HTMLAttributes, 0]; },
+  addCommands() {
+    return {
+      setFarbe: (color) => ({ commands }) => (FARBEN[color] ? commands.setMark(this.name, { color }) : commands.unsetMark(this.name)),
+      unsetFarbe: () => ({ commands }) => commands.unsetMark(this.name),
+    };
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize: { open: '[', close: (_state, mark) => ']{.' + mark.attrs.color + '}', mixable: false, expelEnclosingWhitespace: true },
+        parse: {
+          updateDOM(element) {
+            const parts = element.innerHTML.split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>)/);
+            let changed = false;
+            for (let i = 0; i < parts.length; i += 2) {
+              for (let k = 0; k < 3; k++) {
+                const n = parts[i].replace(FARBE_RE, '<span data-farbe="$2">$1</span>');
+                if (n === parts[i]) { break; }
+                parts[i] = n; changed = true;
+              }
+            }
+            if (changed) { element.innerHTML = parts.join(''); }
+          },
+        },
+      },
+    };
+  },
+});
+
 // Tabellen immer als Markdown: erste Zeile = Kopf, Zellen einzeilig (mehrere Absätze mit Leerzeichen verbunden)
 const MdTable = Table.extend({
   addStorage() {
@@ -217,7 +333,8 @@ export function create(el, markdown, opts) {
     extensions: [
       StarterKit.configure({ hardBreak: false, underline: false, link: { openOnClick: false, autolink: true, protocols: ['https', 'http', 'mailto', 'tel', 'sip'] } }),
       Break,
-      Image.configure({ inline: true }),
+      KbImage.configure({ inline: true, resize: { enabled: true, directions: ['bottom-right', 'bottom-left', 'top-right', 'top-left'], minWidth: 40, minHeight: 20, alwaysPreserveAspectRatio: true } }),
+      Farbe,
       MdTable.configure({ resizable: false }),
       TableRow, TableHeader, TableCell,
       Callout, Include,

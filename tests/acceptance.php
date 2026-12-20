@@ -390,6 +390,10 @@ check('Alte Adresse leitet weiter (301)', $r['status'] === 301 && str_ends_with(
 $r = $pub->get('/kategorie/sicherheit');
 check('Kategorie entfernt → nicht mehr in Sicherheit', !str_contains($r['body'], 'Mailpostfach gehackt'));
 check('Zweite Version', (int)$val('SELECT COUNT(*) FROM article_revisions WHERE article_id = ?', [$aid]) === 2);
+$r = $pub->get('/beitrag/mailpostfach-gehackt');
+check('Versionsnummer JJMM-N unter dem Beitrag', str_contains($r['body'], 'Version ' . date('ym') . '-2'), '');
+$r = $admin->get('/admin/beitraege/' . $aid);
+check('Versionen im Backend nummeriert', str_contains($r['body'], '>' . date('ym') . '-2<') && str_contains($r['body'], '>' . date('ym') . '-1<'));
 $r = $pub->get('/schlagwort/phishing');
 check('Ungenutztes Schlagwort entfernt', $r['status'] === 404);
 
@@ -441,6 +445,8 @@ check('API legt Entwurf an (201)', $r['status'] === 201 && ($j['status'] ?? '') 
 check('Warnung zu fehlendem Baustein', in_array('Baustein «gibtsnicht» gibt es nicht.', $j['warnings'] ?? [], true));
 $r = $pub->get('/beitrag/outlook-regeln-pruefen');
 check('API-Entwurf öffentlich unsichtbar', $r['status'] === 404);
+$r = $api->req('GET', '/api/v1/articles/' . $apiId, null, $auth);
+check('API: Entwurf ohne Versionsnummer', array_key_exists('version', json_decode($r['body'], true)) && json_decode($r['body'], true)['version'] === null);
 $r = $api->req('POST', '/api/v1/articles/' . $apiId . '/review', json_encode(['note' => '']), $auth);
 check('Prüfung ohne Notiz abgelehnt (422)', $r['status'] === 422);
 $r = $api->req('PUT', '/api/v1/articles/' . $aid, json_encode(['body' => "Von Claude überarbeitet.\n\n{{include:kontakt}}"]), $auth);
@@ -580,6 +586,13 @@ check('Zirkel erkannt und gemeldet', str_contains(implode(' ', $j['warnings'] ??
 $r = $admin->req('POST', '/admin/vorschau', ['body' => "> [!WARNUNG]\n> Erster Kasten.\n\n> [!TIPP]\n> Zweiter Kasten.", '_csrf' => $admin->csrf('/admin')]);
 $h = json_decode($r['body'], true)['html'] ?? '';
 check('Zwei Hinweiskästen hintereinander bleiben getrennt', str_contains($h, 'callout-warning') && str_contains($h, 'callout-tip') && !str_contains($h, '[!TIPP]'), $h);
+$r = $admin->req('POST', '/admin/vorschau', ['body' => "![Bild](/media/a.png){.rahmen .mitte width=480} ![B](/media/b.png){.unbekannt}\n\n[**Rot**]{.rot} [x]{.lila} `[c]{.rot}`", '_csrf' => $admin->csrf('/admin')]);
+$h = json_decode($r['body'], true)['html'] ?? '';
+check('Bild mit Rahmen, Ausrichtung und Breite', str_contains($h, 'class="img-rahmen img-mitte" width="480"') && str_contains($h, '{.unbekannt}'), $h);
+check('Schriftfarbe nur aus der Auswahl, nicht in Code', str_contains($h, '<span class="farbe-rot"><strong>Rot</strong></span>') && str_contains($h, '[x]{.lila}') && str_contains($h, '<code>[c]{.rot}</code>'), $h);
+$r = $admin->req('POST', '/admin/vorschau', ['body' => '![x](/media/a.png){width=480 onerror=alert(1)} [y]{.rot" onclick="x}', '_csrf' => $admin->csrf('/admin')]);
+$h = json_decode($r['body'], true)['html'] ?? '';
+check('Zusatzschreibweise lässt keine Attribute einschleusen', !str_contains($h, 'onerror=') || str_contains($h, '{width=480 onerror=alert(1)}'), $h);
 $r = $admin->post('/admin/bausteine/' . (int)$val("SELECT id FROM snippets WHERE skey='kontakt'") . '/loeschen', [], '/admin/bausteine');
 check('Verwendeter Baustein nicht löschbar', (int)$val("SELECT COUNT(*) FROM snippets WHERE skey='kontakt'") === 1);
 $r = $admin->post('/admin/kategorien/' . $mail . '/loeschen', [], '/admin/kategorien');

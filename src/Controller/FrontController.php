@@ -108,6 +108,7 @@ final class FrontController
             'article' => $a,
             'html' => $html,
             'toc' => Markdown::toc($html),
+            'version' => Articles::version((int)$a['id']),
             'categories' => $cats,
             'path' => $first ? Categories::path((int)$first['id']) : [],
             'tags' => Tags::ofArticle((int)$a['id']),

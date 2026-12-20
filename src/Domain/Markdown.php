@@ -10,6 +10,8 @@ use App\Core\Db;
  * wird escapt, gefährliche Links entschärft). Ergänzungen:
  *  - Bausteine: {{include:schluessel}} (max. 3 Ebenen, keine Zirkel)
  *  - Hinweiskästen: > [!HINWEIS] / [!TIPP] / [!WICHTIG] / [!WARNUNG] / [!ACHTUNG] (auch englisch NOTE/TIP/IMPORTANT/WARNING/CAUTION)
+ *  - Bilder: ![Text](/media/…){.rahmen .mitte width=480} – Rahmen, Ausrichtung (links/mitte/rechts), Breite in Pixeln
+ *  - Schriftfarbe: [Text]{.rot} – nur Farben aus FARBEN (Ausgabe als Klasse, CSP erlaubt keine style-Attribute)
  *  - Überschriften bekommen Anker, externe Links öffnen in neuem Tab, Bilder laden verzögert, Tabellen scrollen.
  */
 final class Markdown
@@ -24,6 +26,8 @@ final class Markdown
         'WARNUNG' => ['warning', 'Warnung'], 'WARNING' => ['warning', 'Warnung'],
         'ACHTUNG' => ['danger', 'Achtung'], 'CAUTION' => ['danger', 'Achtung'],
     ];
+
+    public const FARBEN = ['blau', 'rot', 'orange', 'gruen', 'grau'];
 
     /** @var list<string> Meldungen der letzten Umwandlung (fehlende Bausteine, Zirkel) */
     public static array $warnings = [];
@@ -44,6 +48,7 @@ final class Markdown
         $p->setSafeMode(true);
         $p->setBreaksEnabled(true);
         $html = $p->text($md);
+        $html = self::outsideCode($html, static fn(string $h): string => self::colors(self::images($h)));
         $html = self::callouts($html);
         $html = self::headings($html);
         $html = self::links($html);
@@ -101,6 +106,49 @@ final class Markdown
             $i = (int)($m[1] !== '' ? $m[1] : $m[2]) - 1;
             return '<div class="callout callout-danger" role="alert"><p class="callout-title">Baustein</p><p>' . e(self::$warnings[$i] ?? '') . '</p></div>';
         }, $html) ?? $html;
+    }
+
+    /** Wendet $fn nur auf Teile ausserhalb von <pre>/<code> an (dort bleibt die Schreibweise als Text stehen). */
+    private static function outsideCode(string $html, callable $fn): string
+    {
+        $parts = preg_split('#(<pre>.*?</pre>|<code>.*?</code>)#s', $html, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$html];
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0) {
+                $parts[$i] = $fn($part);
+            }
+        }
+        return implode('', $parts);
+    }
+
+    /** {.rahmen .mitte width=480} direkt nach einem Bild → Klassen und width-Attribut */
+    private static function images(string $html): string
+    {
+        return preg_replace_callback('#<img\b([^>]*?)\s*/?>\{([^{}<>\n]{1,80})\}#', static function (array $m): string {
+            $cls = [];
+            $width = null;
+            foreach (preg_split('/\s+/', trim($m[2])) ?: [] as $t) {
+                if ($t === '.rahmen') {
+                    $cls[] = 'img-rahmen';
+                } elseif (in_array($t, ['.links', '.mitte', '.rechts'], true)) {
+                    $cls[] = 'img-' . substr($t, 1);
+                } elseif (preg_match('/^width=(\d{1,4})$/', $t, $w) && (int)$w[1] >= 16) {
+                    $width = min(2000, (int)$w[1]);
+                } else {
+                    return $m[0]; // unbekannt → unverändert lassen
+                }
+            }
+            return '<img' . $m[1] . ($cls !== [] ? ' class="' . implode(' ', array_unique($cls)) . '"' : '') . ($width !== null ? ' width="' . $width . '"' : '') . ' />';
+        }, $html) ?? $html;
+    }
+
+    /** [Text]{.rot} → <span class="farbe-rot">Text</span> (nur bekannte Farben) */
+    private static function colors(string $html): string
+    {
+        $re = '#\[([^\[\]]*?)\]\{\.(' . implode('|', self::FARBEN) . ')\}#';
+        for ($i = 0; $i < 3 && preg_match($re, $html); $i++) {
+            $html = preg_replace($re, '<span class="farbe-$2">$1</span>', $html) ?? $html;
+        }
+        return $html;
     }
 
     private static function callouts(string $html): string

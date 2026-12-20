@@ -104,25 +104,67 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
     });
     m = await mdNow();
     if (/- Erster Punkt\n- Zweiter Punkt/.test(m) && /1\. Schritt eins/.test(m) && m.includes('**Wichtig:** Text aus Word') && !/mso|o:p|·/i.test(m)) { ok('Einfügen aus Word: Listen und Fett, ohne Office-Reste'); } else { fail('Einfügen aus Word', JSON.stringify(m)); }
-    // Screenshot per Strg+V
-    await page.evaluate(() => {
-      const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAB0AA/8OJbsAAAAASUVORK5CYII=';
-      const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    // Screenshot per Strg+V (240 × 120 px, im Browser gezeichnet)
+    await page.evaluate(async () => {
+      const c = document.createElement('canvas'); c.width = 240; c.height = 120;
+      const g = c.getContext('2d'); g.fillStyle = '#2d75b6'; g.fillRect(0, 0, 240, 120); g.fillStyle = '#fff'; g.fillRect(20, 20, 80, 40);
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
       const dt = new DataTransfer();
-      dt.items.add(new File([bin], 'bildschirmfoto.png', { type: 'image/png' }));
+      dt.items.add(new File([blob], 'bildschirmfoto.png', { type: 'image/png' }));
       document.querySelector('.mde-visual .ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
     });
     try {
-      await page.waitForSelector('.mde-visual img', { timeout: 8000 });
+      await page.waitForSelector('.mde-visual img[src*="/media/"]', { timeout: 8000 });
+      await page.waitForTimeout(300);
       m = await mdNow();
       if (/!\[[^\]]*\]\([^)]*\/media\//.test(m)) { ok('Screenshot per Strg+V hochgeladen und eingefügt'); } else { fail('Screenshot per Strg+V', JSON.stringify(m.slice(-120))); }
-    } catch (e) { fail('Screenshot per Strg+V', 'kein Bild im Editor'); }
+      // Bildwerkzeuge (Änderungswunsch 9)
+      await page.click('.mde-visual img[src*="/media/"]', { timeout: 5000 });
+      const imgTools = await page.isVisible('.mde-image-tools');
+      await page.click('.mde-image-tools [data-md="imgFrame"]', { timeout: 5000 });
+      await page.click('.mde-image-tools [data-md="imgAlign"][data-align="mitte"]', { timeout: 5000 });
+      const framePressed = await page.getAttribute('.mde-image-tools [data-md="imgFrame"]', 'aria-pressed');
+      m = await mdNow();
+      if (imgTools && framePressed === 'true' && /\/media\/[^)]+\)\{\.rahmen \.mitte\}/.test(m)) { ok('Bild: Rahmen und Ausrichtung'); } else { fail('Bild: Rahmen und Ausrichtung', imgTools + '/' + framePressed + ' ' + JSON.stringify(m.match(/!\[[^\n]*/))); }
+      // Grösse durch Ziehen (Änderungswunsch 10)
+      await page.click('.mde-visual img[src*="/media/"]');
+      const box = await page.locator('.mde-visual img[src*="/media/"]').boundingBox();
+      const h = await page.locator('.mde-visual [data-resize-handle="bottom-right"]').boundingBox();
+      await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(h.x + h.width / 2 - 80, h.y + h.height / 2 - 40, { steps: 8 });
+      await page.mouse.up();
+      await page.waitForTimeout(200);
+      m = await mdNow();
+      const w = (m.match(/width=(\d+)/) || [])[1];
+      if (w && +w < box.width && +w > 100) { ok('Bildgrösse durch Ziehen (' + Math.round(box.width) + ' → ' + w + ' px)'); } else { fail('Bildgrösse durch Ziehen', Math.round(box.width) + ' ' + JSON.stringify(m.match(/!\[[^\n]*/))); }
+      await page.click('.mde-visual img[src*="/media/"]');
+      await page.click('.mde-image-tools [data-md="imgSize"]');
+      m = await mdNow();
+      if (!/width=/.test(m)) { ok('Bild: Originalgrösse'); } else { fail('Bild: Originalgrösse', JSON.stringify(m.match(/!\[[^\n]*/))); }
+      if (process.env.KB_SHOTS) { await page.click('.mde-visual img[src*="/media/"]'); await page.screenshot({ path: process.env.KB_SHOTS + '/editor-bild.png' }); }
+    } catch (e) {
+      fail('Screenshot und Bildwerkzeuge', String(e).split('\n').slice(0, 4).join(' / '));
+      console.log('DBG ' + await page.evaluate(() => { const i = document.querySelector('.mde-visual img[src*="/media/"]'); if (!i) { return 'kein img'; } const c = i.closest('[data-resize-container]') || i; return c.outerHTML.slice(0, 600) + ' | vis=' + getComputedStyle(c).visibility + ' pe=' + getComputedStyle(c).pointerEvents + ' w=' + i.getBoundingClientRect().width; }));
+    }
+    // Schriftfarbe (Änderungswunsch 11): Wort «Welt» rot
+    await page.click('.mde-visual p:has-text("Welt")');
+    await page.waitForTimeout(150);
+    await page.dblclick('.mde-visual p:has-text("Welt") >> text=Welt');
+    await page.click('.mde-color > summary');
+    await page.click('.mde-colors [data-color="rot"]');
+    m = await mdNow();
+    const red = await page.locator('.mde-visual span[data-farbe="rot"]').count();
+    if (m.includes('[Welt]{.rot}') && red === 1) { ok('Schriftfarbe Rot → [Welt]{.rot}'); } else { fail('Schriftfarbe', red + ' ' + JSON.stringify(m.slice(0, 60))); }
+    await page.click('.mde-visual span[data-farbe="rot"]');
+    const bar = await page.getAttribute('[data-farbe-now]', 'data-farbe-now');
+    if (bar === 'rot') { ok('Aktuelle Farbe in der Leiste angezeigt'); } else { fail('Aktuelle Farbe', bar); }
     await page.click('.mde-visual th >> nth=0');
-    await page.click('.mde-menu > summary');
+    await page.click('.mde-insert > summary');
     if (process.env.KB_SHOTS) { await page.setViewportSize({ width: 1300, height: 1000 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: process.env.KB_SHOTS + '/editor-word.png' }); }
-    const menuOpen = await page.isVisible('.mde-menu-list button[data-kind="WARNUNG"]');
-    await page.click('.mde-menu-list button[data-kind="WARNUNG"]');
-    const menuClosed = !(await page.isVisible('.mde-menu-list'));
+    const menuOpen = await page.isVisible('.mde-insert .mde-menu-list button[data-kind="WARNUNG"]');
+    await page.click('.mde-insert .mde-menu-list button[data-kind="WARNUNG"]');
+    const menuClosed = !(await page.isVisible('.mde-insert .mde-menu-list'));
     const warn = await page.locator('.mde-visual div[data-callout="WARNUNG"]').count();
     if (menuOpen && menuClosed && warn === 1) { ok('Menü «Einfügen»: Hinweiskasten «Warnung»'); } else { fail('Menü «Einfügen»', [menuOpen, menuClosed, warn].join('/')); }
     await page.click('.mde-tabs [data-mode="preview"]');
@@ -156,7 +198,7 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
     await page.waitForSelector('.suggest a', { timeout: 5000 });
     ok('Suchvorschläge im Browser');
   } catch (e) {
-    fail('Passkey-Ablauf im Browser', String(e).split('\n')[0]);
+    fail('Passkey-Ablauf im Browser', String(e).split('\n').slice(0, 4).join(' / '));
   } finally {
     await browser.close();
   }

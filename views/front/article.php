@@ -19,6 +19,7 @@ $a = $article;
         <?php if ($a['summary'] !== ''): ?><p class="lead"><?= e($a['summary']) ?></p><?php endif ?>
         <p class="article-meta">
           <span><?= icon('clock') ?> Aktualisiert am <?= fmt_date($a['updated_at']) ?></span>
+          <?php if (!empty($version)): ?><span class="article-version" title="Version <?= e($version['label']) ?>: <?= (int)$version['n'] ?>. Fassung, veröffentlicht <?= e(fmt_date($version['at'])) ?>"><?= icon('doc') ?> Version <?= e($version['label']) ?></span><?php endif ?>
           <span><?= icon('eye') ?> <?= fmt_number((int)$a['views']) ?> Mal gelesen</span>
           <?php if ($comments !== []): ?><span><?= icon('chat') ?> <a href="#kommentare"><?= plural(count($comments), 'Kommentar', 'Kommentare') ?></a></span><?php endif ?>
           <?php if (Auth::isStaff()): ?><span><a href="<?= url('/admin/beitraege/' . $a['id']) ?>"><?= icon('gear') ?> Bearbeiten</a></span><?php endif ?>

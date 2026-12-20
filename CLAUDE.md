@@ -14,7 +14,8 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
   Editor-Bündel TipTap/tiptap-markdown MIT in `vendor/editor/` – Quelle `tools/editor/src.js`, neu bauen mit `tools/editor/build.sh`,
   `node_modules` nie committen).
 - Editor (`views/admin/_md_editor.php`, `admin.js`): Ansichten Normal/Markdown/Vorschau, gespeichert wird immer das Markdown im
-  Textfeld. Neue Markdown-Erweiterungen brauchen einen Knoten in `tools/editor/src.js` (Hinweiskasten `callout`, Baustein `include`).
+  Textfeld. Neue Markdown-Erweiterungen brauchen einen Knoten in `tools/editor/src.js` (Hinweiskasten `callout`, Baustein `include`, Bild `KbImage` mit
+  `{.rahmen .mitte width=N}`, Schriftfarbe `Farbe` `[Text]{.rot}` – Palette `Markdown::FARBEN`, nie freie Farben).
 - Design Hell/Dunkel: Standard hell (Vorgabe Urs), dunkel nur gewählt – `theme.js` (synchron im `<head>`, `localStorage kb-theme`
   = `dark`) + `theme_toggle()`; dunkle Farben in `app.css` nur unter `[data-theme="dark"]`, kein `prefers-color-scheme`.
 - **Inhalt = Markdown**, Ausgabe nur über `Domain\Markdown::toHtml` (Parsedown im Safe-Mode; Hinweiskästen, Bausteine
@@ -50,4 +51,4 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 php tests/acceptance.php     # MySQL/MariaDB nötig (Standard: Benutzer kb/kbtest, Root ohne Passwort zum Anlegen von kb_test)
 ```
 
-Erwartet: alle Prüfungen grün (aktuell 188, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.
+Erwartet: alle Prüfungen grün (aktuell 199, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.

@@ -49,6 +49,7 @@ Für Programme wie Claude: Beiträge als **Entwurf** anlegen und ändern, Bilder
 - `categories`: IDs oder Slugs. Veröffentlichen braucht mindestens eine Kategorie.
 - `slug` optional (sonst aus dem Titel). Wird die Adresse eines veröffentlichten Beitrags geändert, leitet die alte weiter.
 - Bei PUT nur die Felder schicken, die sich ändern.
+- Einzelner Beitrag: `version` = `{n, label, at}` (Label «JJMM-N»), `null` solange nie veröffentlicht.
 - Antwort: Übersicht des Beitrags plus `warnings` (z. B. «Baustein «x» gibt es nicht.»).
 
 ## Inhalt (Markdown)
@@ -60,7 +61,9 @@ sondern als Text angezeigt. Dazu:
   IMPORTANT, WARNING, CAUTION), jeweils gefolgt von Zeilen mit `> Text`.
 - **Bausteine:** `{{include:schluessel}}` bindet einen Baustein ein (bis 3 Ebenen, Zirkel werden erkannt).
 - **Inhaltsverzeichnis:** erscheint automatisch ab drei Zwischentiteln `##`.
-- **Bilder:** zuerst über `/media` hochladen, dann `![Beschreibung](/media/…)`.
+- **Bilder:** zuerst über `/media` hochladen, dann `![Beschreibung](/media/…)`. Optional dahinter `{.rahmen}`,
+  `{.links}`/`{.mitte}`/`{.rechts}` und `width=480`, z. B. `![Fenster](/media/…){.rahmen .mitte width=480}`.
+- **Schriftfarbe:** `[Text]{.rot}` – nur `blau`, `rot`, `orange`, `gruen`, `grau`.
 - Beiträge an Kundinnen und Kunden in der **Sie-Form**.
 
 ## Beispiel

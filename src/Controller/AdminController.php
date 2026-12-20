@@ -148,6 +148,7 @@ final class AdminController
             'title' => 'Beitrag bearbeiten', 'article' => $a, 'w' => $w, 'warnings' => Markdown::$warnings,
             'cats' => Categories::flat(), 'snippets' => Snippets::all(), 'previewHtml' => $html,
             'revisions' => Db::all('SELECT r.id, r.created_at, r.source, u.name FROM article_revisions r LEFT JOIN users u ON u.id = r.published_by WHERE r.article_id = :a ORDER BY r.id DESC LIMIT 20', ['a' => $a['id']]),
+            'revisionCount' => (int)Db::value('SELECT COUNT(*) FROM article_revisions WHERE article_id = :a', ['a' => $a['id']]),
             'views' => Views::lastDays((int)$a['id']),
             'nextReview' => Articles::nextReview($a),
             'draftBy' => $a['draft_by'] ? (string)Db::value('SELECT name FROM users WHERE id = :u', ['u' => $a['draft_by']]) : '',

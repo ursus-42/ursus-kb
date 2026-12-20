@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2026.12.1004
+
+- Bilder bearbeiten (Änderungswunsch 9): Bild im Editor anklicken → Bildleiste mit Rahmen, Ausrichtung links/mitte/rechts,
+  Originalgrösse, Beschreibung, Ersetzen und Entfernen. Markdown: `![Beschreibung](/media/…){.rahmen .mitte width=480}`.
+- Bildgrösse durch Ziehen an einer Ecke, Seitenverhältnis bleibt, nie breiter als die Seite (Wunsch 10).
+- Schriftfarbe mit fester Auswahl Blau, Rot, Orange, Grün, Grau – in Hell und Dunkel gut lesbar (Wunsch 11).
+  Markdown: `[Text]{.rot}`; andere Angaben in geschweiften Klammern bleiben Text.
+- Beiträge tragen eine Version «JJMM-N» (Monat der letzten Veröffentlichung, Anzahl Veröffentlichungen), sichtbar unter dem
+  Beitrag, in der Versionsliste im Backend und als `version` in der API (Wunsch 12).
+- Bilder erhalten keinen Rahmen mehr automatisch – nur noch mit «Rahmen».
+
 ## 2026.12.1003
 
 - Editor wie Word (Änderungswunsch 6): Werkzeugleiste mit Symbolen, bleibt beim Scrollen oben; Formatvorlagen

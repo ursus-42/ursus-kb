@@ -7,4 +7,4 @@ ursus-kb Editor-Bündel
 tiptap-markdown 0.9.0 (MIT)
 prosemirror-markdown 1.14.3 (MIT)
 weitere: prosemirror-* (MIT), markdown-it (MIT), linkifyjs (MIT)
-sha256 2b22a55b6ae1a0fe6284d65728ee6a45b1c12b098bdc7d6a7639669fbee35a4f
+sha256 6fb095a77882b61b58ecd3a8838fcb6bcfcf4576f2233ab1f30fbf31b94fd95f

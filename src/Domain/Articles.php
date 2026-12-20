@@ -165,6 +165,22 @@ final class Articles
         return $a['status'] === 'draft' || $a['draft_json'] !== null;
     }
 
+    /** Versionsnummer «JJMM-N»: Monat der letzten Veröffentlichung + Anzahl Veröffentlichungen (aus article_revisions). */
+    public static function versionLabel(int $n, string $createdAt): string
+    {
+        return date('ym', strtotime($createdAt) ?: time()) . '-' . $n;
+    }
+
+    /** @return array{n:int,label:string,at:string}|null */
+    public static function version(int $id): ?array
+    {
+        $r = Db::one('SELECT COUNT(*) AS n, MAX(created_at) AS at FROM article_revisions WHERE article_id = :a', ['a' => $id]);
+        if ($r === null || (int)$r['n'] === 0) {
+            return null;
+        }
+        return ['n' => (int)$r['n'], 'label' => self::versionLabel((int)$r['n'], (string)$r['at']), 'at' => (string)$r['at']];
+    }
+
     /** Entwurf veröffentlichen (Freigabe). */
     public static function publish(int $id, ?int $userId): void
     {

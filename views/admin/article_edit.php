@@ -97,8 +97,8 @@ $published = !$isNew && $a['status'] === 'published';
     <p><?= icon('eye') ?> <?= fmt_number((int)$a['views']) ?> Aufrufe gesamt, <?= fmt_number(array_sum($views)) ?> in den letzten 30 Tagen.</p>
     <?php if ($revisions !== []): ?>
     <table class="table small">
-      <thead><tr><th>Veröffentlicht</th><th>Von</th><th>Quelle</th></tr></thead>
-      <tbody><?php foreach ($revisions as $rv): ?><tr><td><?= fmt_date($rv['created_at'], true) ?></td><td><?= e($rv['name'] ?? '–') ?></td><td><?= $rv['source'] === 'api' ? 'API (KI)' : 'Backend' ?></td></tr><?php endforeach ?></tbody>
+      <thead><tr><th>Version</th><th>Veröffentlicht</th><th>Von</th><th>Quelle</th></tr></thead>
+      <tbody><?php foreach ($revisions as $i => $rv): ?><tr><td class="mono"><?= e(\App\Domain\Articles::versionLabel($revisionCount - $i, $rv['created_at'])) ?></td><td><?= fmt_date($rv['created_at'], true) ?></td><td><?= e($rv['name'] ?? '–') ?></td><td><?= $rv['source'] === 'api' ? 'API (KI)' : 'Backend' ?></td></tr><?php endforeach ?></tbody>
     </table>
     <?php endif ?>
   </section>
