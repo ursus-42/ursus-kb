@@ -63,9 +63,10 @@ Unter **Backend → Aktualisierung**:
 ## Neue Version veröffentlichen (Entwicklung)
 
 1. `src/Version.php` erhöhen, `CHANGELOG.md` ergänzen, Tests laufen lassen, committen.
-2. Tag mit der Version pushen: `git tag 2026.12.1002 && git push origin 2026.12.1002`.
-3. Die GitHub Action `.github/workflows/release.yml` baut das Paket (`php tools/release.php build`), signiert es, falls das
-   Repository-Secret `UPDATE_SIGNING_KEY` gesetzt ist, und legt das Release mit dem Abschnitt aus `CHANGELOG.md` an.
+2. Nach `main` pushen. Nennt `src/Version.php` eine Version, für die es noch kein Release gibt, baut die GitHub Action
+   `.github/workflows/release.yml` das Paket (`php tools/release.php build`), signiert es, falls das
+   Repository-Secret `UPDATE_SIGNING_KEY` gesetzt ist, und legt Tag und Release mit dem Abschnitt aus `CHANGELOG.md` an
+   (Voraussetzung: Settings → Actions → General → Workflow permissions = «Read and write permissions»).
    Der Text des Releases erscheint im Backend. (Von Hand: `php tools/release.php build --key=…` und die Dateien anhängen.)
 
 **Signatur (empfohlen):** einmalig `php tools/release.php keygen`. Den öffentlichen Schlüssel in `src/UpdateKey.php` eintragen

@@ -1,29 +1,47 @@
-# Baut bei jedem Versions-Tag (z. B. 2026.12.1002) das Update-Paket und legt das GitHub-Release an.
+# Legt bei jedem Push nach main automatisch das GitHub-Release an, sobald src/Version.php eine neue Version nennt
+# (Tag = Version, z. B. 2026.12.1002). Gibt es das Release schon, passiert nichts.
 # Signatur: ist das Repository-Secret UPDATE_SIGNING_KEY gesetzt (geheimer Teil aus «php tools/release.php keygen»),
 # wird das Paket zusätzlich signiert (.zip.sig).
+# Voraussetzung: Settings → Actions → General → Workflow permissions = «Read and write permissions».
 name: Release
 
 on:
   push:
-    tags: ['20[0-9][0-9].[0-9][0-9].[0-9]*']
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Version lesen
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -oP "VERSION = '\K[^']+" src/Version.php)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "$v" >/dev/null 2>&1; then
+            echo "Release $v gibt es schon – nichts zu tun."
+            echo "new=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=1" >> "$GITHUB_OUTPUT"
+          fi
       - uses: shivammathur/setup-php@v2
+        if: steps.v.outputs.new == '1'
         with:
           php-version: '8.3'
           extensions: sodium, zip
-      - name: Version prüfen
-        run: |
-          v=$(grep -oP "VERSION = '\K[^']+" src/Version.php)
-          [ "$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME passt nicht zu src/Version.php ($v)"; exit 1; }
       - name: Paket bauen
+        if: steps.v.outputs.new == '1'
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: |
@@ -35,10 +53,15 @@ jobs:
             php tools/release.php build
           fi
       - name: Release-Text aus CHANGELOG.md
+        if: steps.v.outputs.new == '1'
+        env:
+          V: ${{ steps.v.outputs.version }}
         run: |
-          awk -v v="$GITHUB_REF_NAME" '/^## /{p = index($0, v) > 0; next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          awk -v v="$V" '/^## /{p = index($0, v) > 0; next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           printf '\nInstallation: ZIP herunterladen, entpacken, hochladen und /install aufrufen (siehe README).\n' >> "$RUNNER_TEMP/notes.md"
       - name: Release anlegen
+        if: steps.v.outputs.new == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          V: ${{ steps.v.outputs.version }}
+        run: gh release create "$V" dist/* --target "$GITHUB_SHA" --title "$V" --notes-file "$RUNNER_TEMP/notes.md"
