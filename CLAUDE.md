@@ -15,8 +15,8 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
   `node_modules` nie committen).
 - Editor (`views/admin/_md_editor.php`, `admin.js`): Ansichten Normal/Markdown/Vorschau, gespeichert wird immer das Markdown im
   Textfeld. Neue Markdown-Erweiterungen brauchen einen Knoten in `tools/editor/src.js` (Hinweiskasten `callout`, Baustein `include`).
-- Design Hell/Dunkel: `theme.js` (synchron im `<head>`, `localStorage kb-theme`) + `theme_toggle()`; dunkle Farben in `app.css`
-  für `prefers-color-scheme` (ohne `data-theme="light"`) und `[data-theme="dark"]`.
+- Design Hell/Dunkel: Standard hell (Vorgabe Urs), dunkel nur gewählt – `theme.js` (synchron im `<head>`, `localStorage kb-theme`
+  = `dark`) + `theme_toggle()`; dunkle Farben in `app.css` nur unter `[data-theme="dark"]`, kein `prefers-color-scheme`.
 - **Inhalt = Markdown**, Ausgabe nur über `Domain\Markdown::toHtml` (Parsedown im Safe-Mode; Hinweiskästen, Bausteine
   `{{include:key}}` max. 3 Ebenen, Inhaltsverzeichnis). Nie HTML aus Eingaben ausgeben, `e()` für jede Ausgabe.
 - **Entwurf → Veröffentlichen:** Änderungen an veröffentlichten Beiträgen liegen in `articles.draft_json`, bis jemand im Backend
@@ -50,4 +50,4 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 php tests/acceptance.php     # MySQL/MariaDB nötig (Standard: Benutzer kb/kbtest, Root ohne Passwort zum Anlegen von kb_test)
 ```
 
-Erwartet: alle Prüfungen grün (aktuell 183, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.
+Erwartet: alle Prüfungen grün (aktuell 188, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.

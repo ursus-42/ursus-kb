@@ -73,25 +73,22 @@
     s.addEventListener('change', function () { s.form.submit(); });
   });
 
-  // Design Hell/Dunkel/Automatisch (gesetzt wird es schon in theme.js)
-  var THEMES = { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel' }, NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
-  function currentTheme() {
-    var t = document.documentElement.getAttribute('data-theme');
-    return t === 'light' || t === 'dark' ? t : 'auto';
-  }
+  // Design Hell/Dunkel – Standard hell (gesetzt wird es schon in theme.js)
+  var THEMES = { light: 'Hell', dark: 'Dunkel' };
+  function currentTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
   function showTheme() {
     var m = currentTheme();
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
       b.setAttribute('data-mode', m);
-      b.setAttribute('aria-label', 'Design: ' + THEMES[m] + ' – klicken zum Wechseln');
+      b.setAttribute('aria-label', 'Design: ' + THEMES[m] + ' – klicken für ' + THEMES[m === 'dark' ? 'light' : 'dark']);
       var l = b.querySelector('.theme-label'); if (l) { l.textContent = THEMES[m]; }
     });
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-theme-toggle]')) { return; }
-    var m = NEXT[currentTheme()];
-    if (m === 'auto') { document.documentElement.removeAttribute('data-theme'); } else { document.documentElement.setAttribute('data-theme', m); }
-    try { if (m === 'auto') { localStorage.removeItem('kb-theme'); } else { localStorage.setItem('kb-theme', m); } } catch (err) { /* Speicher gesperrt */ }
+    var m = currentTheme() === 'dark' ? 'light' : 'dark';
+    if (m === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); } else { document.documentElement.removeAttribute('data-theme'); }
+    try { if (m === 'dark') { localStorage.setItem('kb-theme', 'dark'); } else { localStorage.removeItem('kb-theme'); } } catch (err) { /* Speicher gesperrt */ }
     showTheme();
   });
   showTheme();

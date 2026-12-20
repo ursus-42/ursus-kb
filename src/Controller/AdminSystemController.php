@@ -202,6 +202,7 @@ final class AdminSystemController
         if (($_POST['smtp_pass'] ?? '') !== '') {
             Settings::set('smtp_pass', (string)$_POST['smtp_pass']);
         }
+        Settings::set('brand_hide_name', $r->input('brand_show_name') === '1' ? '0' : '1');
         Settings::set('comments_enabled', $r->input('comments_enabled') === '1' ? '1' : '0');
         Settings::set('comments_moderated', $r->input('comments_moderated') === '1' ? '1' : '0');
         Settings::set('update_auto', $r->input('update_auto') === '1' ? '1' : '0');

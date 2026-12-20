@@ -8,6 +8,9 @@
   Bilder und Screenshots per Strg+V oder Ziehen direkt hochgeladen; Tabellenwerkzeuge erscheinen in der Tabelle;
   Menü «Einfügen» für Hinweiskästen, Tabelle, Codeblock, Trennlinie und Bausteine; Inhalt als Blatt dargestellt.
 - Zwei Hinweiskästen direkt hintereinander werden wieder getrennt dargestellt.
+- Standard-Design ist hell, auch wenn das Gerät dunkel eingestellt ist; der Umschalter wechselt zwischen Hell und Dunkel (Wunsch 7).
+- Kopfzeile: Logo und Titel mit Abstand und feiner Trennlinie, Titel leichter in Grau, Logo grösser; auf dem Handy nur
+  das Logo. Neue Einstellung «Titel neben dem Logo anzeigen» (Wunsch 8).
 
 ## 2026.12.1002
 

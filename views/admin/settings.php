@@ -13,7 +13,8 @@
       <div><label for="s6">Beschriftung Kontakt</label><input id="s6" name="contact_label" value="<?= $s('contact_label') ?>"></div>
       <div><label for="s7">Datenschutz-Link</label><input id="s7" name="privacy_url" value="<?= $s('privacy_url') ?>" placeholder="https://…"></div>
       <div><label for="s8">Logo (PNG/JPG/WebP)</label><input id="s8" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
-        <?php if (setting('logo_media') !== ''): ?><label class="check"><input type="checkbox" name="logo_remove" value="1"> Logo entfernen</label><?php endif ?></div>
+        <?php if (setting('logo_media') !== ''): ?><label class="check"><input type="checkbox" name="logo_remove" value="1"> Logo entfernen</label><?php endif ?>
+        <label class="check"><input type="checkbox" name="brand_show_name" value="1"<?= setting('brand_hide_name') === '1' ? '' : ' checked' ?>> Titel neben dem Logo anzeigen</label></div>
     </div>
   </section>
   <section class="card form">

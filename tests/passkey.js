@@ -134,13 +134,20 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
     // Hell/Dunkel (Änderungswunsch 1)
     page.on('dialog', (d) => d.accept());
     await page.goto(base + '/');
+    const t0 = await page.getAttribute('html', 'data-theme');
+    const bg0 = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const bgDarkOs = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    if (t0 === null && bgDarkOs === bg0) { ok('Standard hell, auch wenn das Gerät dunkel eingestellt ist'); } else { fail('Standard hell', [t0, bg0, bgDarkOs].join('/')); }
     await page.click('[data-theme-toggle]');
     const t1 = await page.getAttribute('html', 'data-theme');
     await page.reload();
     const t2 = await page.getAttribute('html', 'data-theme');
+    const bgDark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await page.click('[data-theme-toggle]');
     const t3 = await page.getAttribute('html', 'data-theme');
-    if (t1 === 'light' && t2 === 'light' && t3 === 'dark') { ok('Design umschaltbar und gemerkt'); } else { fail('Design umschalten', [t1, t2, t3].join('/')); }
+    if (t1 === 'dark' && t2 === 'dark' && t3 === null && bgDark !== bg0) { ok('Dunkel wählbar, gemerkt und zurück auf Hell'); } else { fail('Design umschalten', [t1, t2, t3, bgDark].join('/')); }
+    await page.click('[data-theme-toggle]');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     if (bg !== 'rgb(255, 255, 255)') { ok('Dunkles Design aktiv'); } else { fail('Dunkles Design aktiv', bg); }
 

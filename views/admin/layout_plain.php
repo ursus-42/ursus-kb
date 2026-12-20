@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= e(($title ?? 'Anmelden') . ' – ' . (\App\Core\Config::installed() ? setting('site_name') : 'ursus-kb')) ?></title>
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <script src="<?= asset('theme.js') ?>"></script>
 <link rel="stylesheet" href="<?= asset('app.css') ?>">
 <link rel="icon" href="<?= asset('favicon.svg') ?>" type="image/svg+xml">

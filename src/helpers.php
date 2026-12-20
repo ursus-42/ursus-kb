@@ -138,10 +138,10 @@ function plural(int $n, string $one, string $many): string
     return fmt_number($n) . ' ' . ($n === 1 ? $one : $many);
 }
 
-/** Umschalter Hell/Dunkel/Automatisch (Wirkung in theme.js/app.js, Wahl bleibt im Browser). */
+/** Umschalter Hell/Dunkel (Standard hell; Wirkung in theme.js/app.js, Wahl bleibt im Browser). */
 function theme_toggle(): string
 {
-    return '<button type="button" class="theme-toggle" data-theme-toggle data-mode="auto" title="Design wechseln">'
-        . '<span class="tm tm-auto">' . icon('contrast') . '</span><span class="tm tm-sun">' . icon('sun') . '</span><span class="tm tm-moon">' . icon('moon') . '</span>'
-        . '<span class="theme-label">Automatisch</span></button>';
+    return '<button type="button" class="theme-toggle" data-theme-toggle data-mode="light" title="Hell oder dunkel">'
+        . '<span class="tm tm-sun">' . icon('sun') . '</span><span class="tm tm-moon">' . icon('moon') . '</span>'
+        . '<span class="theme-label">Hell</span></button>';
 }

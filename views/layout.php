@@ -16,7 +16,7 @@ $pageTitle = isset($title) && $title !== $site ? $title . ' – ' . $site : $sit
 <title><?= e($pageTitle) ?></title>
 <?php if (!empty($description)): ?><meta name="description" content="<?= e(mb_substr((string)$description, 0, 300)) ?>"><?php endif ?>
 <?php if (!empty($robots)): ?><meta name="robots" content="<?= e($robots) ?>"><?php endif ?>
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <script src="<?= asset('theme.js') ?>"></script>
 <link rel="stylesheet" href="<?= asset('app.css') ?>">
 <link rel="icon" href="<?= asset('favicon.svg') ?>" type="image/svg+xml">
@@ -26,9 +26,9 @@ $pageTitle = isset($title) && $title !== $site ? $title . ' – ' . $site : $sit
 <a class="skip" href="#inhalt">Zum Inhalt</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="<?= url('/') ?>">
+    <a class="brand<?= $logo !== '' ? ' has-logo' : '' ?>" href="<?= url('/') ?>"<?= $logo !== '' && setting('brand_hide_name') === '1' ? ' aria-label="' . e($site) . ' – Startseite"' : '' ?>>
       <?php if ($logo !== ''): ?><img src="<?= e(url('/media/' . $logo)) ?>" alt="" class="brand-logo"><?php else: ?><span class="brand-mark" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($site, 0, 1))) ?></span><?php endif ?>
-      <span class="brand-name"><?= e($site) ?></span>
+      <?php if ($logo === '' || setting('brand_hide_name') !== '1'): ?><span class="brand-name"><?= e($site) ?></span><?php endif ?>
     </a>
     <?php if (empty($hero)): ?>
     <form class="topsearch" action="<?= url('/suche') ?>" method="get" role="search">

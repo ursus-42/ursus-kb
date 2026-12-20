@@ -640,6 +640,20 @@ check('Name und Frage übernommen', str_contains($r['body'], 'Ursus Hilfe-Center
 check('SMTP-Passwort verschlüsselt', !str_contains((string)$val("SELECT value FROM settings WHERE name='smtp_pass'"), 'smtp-geheim'));
 $admin->post('/admin/einstellungen', ['site_name' => 'Ursus Hilfe-Center', 'review_months' => '12', 'mail_transport' => 'mail', 'comments_enabled' => '1', 'comments_moderated' => '1'], '/admin/einstellungen');
 check('Leeres Passwortfeld lässt es unverändert', (string)$val("SELECT value FROM settings WHERE name='smtp_pass'") !== '');
+// Kopfzeile mit Logo (Änderungswunsch 8)
+$logoFile = $tmp . '/logo.png';
+file_put_contents($logoFile, $png);
+$base2 = ['site_name' => 'Ursus Hilfe-Center', 'review_months' => '12', 'mail_transport' => 'mail', 'comments_enabled' => '1', 'comments_moderated' => '1'];
+$admin->post('/admin/einstellungen', $base2 + ['brand_show_name' => '1', 'logo' => new CURLFile($logoFile, 'image/png', 'logo.png')], '/admin/einstellungen');
+$r = $pub->get('/');
+check('Kopfzeile: Logo | Titel', str_contains($r['body'], 'class="brand has-logo"') && str_contains($r['body'], 'class="brand-logo"') && str_contains($r['body'], '<span class="brand-name">Ursus Hilfe-Center</span>'), substr($r['body'], 0, 0));
+$admin->post('/admin/einstellungen', $base2, '/admin/einstellungen');
+$r = $pub->get('/');
+check('Kopfzeile: Titel neben dem Logo ausblendbar', !str_contains($r['body'], 'class="brand-name"') && str_contains($r['body'], 'aria-label="Ursus Hilfe-Center – Startseite"'));
+$admin->post('/admin/einstellungen', $base2 + ['brand_show_name' => '1', 'logo_remove' => '1'], '/admin/einstellungen');
+$r = $pub->get('/');
+check('Ohne Logo: Zeichen und Titel', str_contains($r['body'], 'class="brand-mark"') && str_contains($r['body'], 'class="brand-name"'));
+check('Standard-Design hell (Umschalter beginnt bei Hell)', str_contains($r['body'], 'data-mode="light"') && str_contains($r['body'], 'content="light"') && !str_contains((string)file_get_contents(ROOT . '/public/assets/app.css'), 'prefers-color-scheme'));
 
 // ---------- Aktualisierung ----------
 section('Aktualisierung');

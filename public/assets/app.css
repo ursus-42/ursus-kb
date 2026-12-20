@@ -10,18 +10,7 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
 }
-/* Dunkel: automatisch nach Gerät, ausser Besucher wählt «Hell»; oder fest «Dunkel» (Umschalter, theme.js) */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0f141b; --surface: #171e28; --surface-2: #1c2531; --border: #2a3442; --text: #e6ebf2; --muted: #9eabbd;
-    --brand: #2d75b6; --brand-dark: #1f5a8f; --brand-2: #7ab3ea; --accent: #f0a33a;
-    --up: #4cc47f; --up-soft: #133423; --warn: #f0a33a; --warn-soft: #3a2a10; --down: #f26b6b; --down-soft: #3d1717;
-    --info: #7ab3ea; --info-soft: #132a45; --maint-soft: #262044;
-    --hero-1: #1d4e7c; --hero-2: #143a5e; --code-bg: #1c2531;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .4);
-    color-scheme: dark;
-  }
-}
+/* Dunkel nur auf Wunsch (Umschalter, theme.js); Standard ist hell */
 :root[data-theme="dark"] {
     --bg: #0f141b; --surface: #171e28; --surface-2: #1c2531; --border: #2a3442; --text: #e6ebf2; --muted: #9eabbd;
     --brand: #2d75b6; --brand-dark: #1f5a8f; --brand-2: #7ab3ea; --accent: #f0a33a;
@@ -61,9 +50,16 @@ code, pre, .mono { font-family: var(--mono); font-size: .9em; }
 
 /* Kopf */
 .topbar { background: var(--surface); border-bottom: 1px solid var(--border); }
-.topbar-inner { display: flex; align-items: center; gap: 1.25rem; min-height: 64px; }
-.brand { display: flex; align-items: center; gap: .6rem; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.1rem; }
-.brand-logo { height: 36px; width: auto; }
+.topbar-inner { display: flex; align-items: center; gap: 1.25rem; min-height: 72px; }
+.brand { display: flex; align-items: center; gap: .6rem; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.1rem; flex: none; }
+.brand-logo { height: 42px; width: auto; display: block; }
+/* Mit Logo: Logo | Titel – feine Trennlinie, Titel leichter und grau */
+.brand.has-logo { gap: 0; }
+.brand.has-logo .brand-name { position: relative; margin-left: 1.1rem; padding-left: 1.1rem; font-weight: 400; font-size: 1.15rem; color: var(--muted); letter-spacing: .01em; white-space: nowrap; }
+.brand.has-logo .brand-name::before { content: ""; position: absolute; left: 0; top: 50%; height: 1.9rem; transform: translateY(-50%); border-left: 1px solid var(--border); }
+.brand.has-logo:hover .brand-name { color: var(--text); }
+@media (max-width: 640px) { .topbar-inner { min-height: 60px; } .brand-logo { height: 34px; } .brand.has-logo .brand-name { font-size: .95rem; margin-left: .7rem; padding-left: .7rem; } }
+@media (max-width: 480px) { .brand.has-logo .brand-name { display: none; } }
 .brand-mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--brand); color: var(--on-brand); font-weight: 700; }
 .topsearch { flex: 1; max-width: 420px; }
 .topsearch input { width: 100%; }
@@ -233,7 +229,6 @@ label.check input { margin-top: .35rem; }
 /* Backend */
 .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
 .side { background: var(--brand); color: var(--on-brand); padding: 1rem .75rem; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .side { background: #1d4e7c; } }
 :root[data-theme="dark"] .side { background: #1d4e7c; }
 .side-brand { display: flex; align-items: center; gap: .6rem; color: var(--on-brand); text-decoration: none; font-weight: 600; padding: .2rem .5rem 1rem; }
 .side .brand-mark { background: var(--on-brand); color: var(--brand); }
@@ -406,6 +401,6 @@ details.bulk summary { cursor: pointer; color: var(--brand-2); }
 .theme-toggle { display: inline-flex; align-items: center; gap: .35rem; background: none; border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: .25rem .6rem; font: inherit; font-size: .85rem; cursor: pointer; }
 .theme-toggle:hover { background: var(--surface-2); }
 .theme-toggle .tm { display: none; }
-.theme-toggle[data-mode="auto"] .tm-auto, .theme-toggle[data-mode="light"] .tm-sun, .theme-toggle[data-mode="dark"] .tm-moon { display: inline-flex; }
+.theme-toggle[data-mode="light"] .tm-sun, .theme-toggle[data-mode="dark"] .tm-moon { display: inline-flex; }
 .side .theme-toggle { border: 0; color: var(--on-brand); padding: .5rem .7rem; border-radius: 8px; width: 100%; font-size: .95rem; gap: .6rem; opacity: .92; }
 .side .theme-toggle:hover { background: rgba(255, 255, 255, .12); }
