@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2026.12.1003
+
+- Editor wie Word (Änderungswunsch 6): Werkzeugleiste mit Symbolen, bleibt beim Scrollen oben; Formatvorlagen
+  «Standard», «Überschrift 1–3», «Code»; aktive Formate hervorgehoben; Rückgängig/Wiederholen; Tastenkürzel wie Word
+  (Strg+B/I/K/Z/Y); Text aus Word und Outlook wird beim Einfügen bereinigt (Aufzählungen werden echte Listen);
+  Bilder und Screenshots per Strg+V oder Ziehen direkt hochgeladen; Tabellenwerkzeuge erscheinen in der Tabelle;
+  Menü «Einfügen» für Hinweiskästen, Tabelle, Codeblock, Trennlinie und Bausteine; Inhalt als Blatt dargestellt.
+- Zwei Hinweiskästen direkt hintereinander werden wieder getrennt dargestellt.
+
 ## 2026.12.1002
 
 - Editor umschaltbar: «Normal» (wie Word), «Markdown» und «Vorschau» statt Markdown und Vorschau nebeneinander. Gespeichert

@@ -36,16 +36,27 @@
     ta.focus();
     fire(ta);
   }
+  // Formatvorlage im Markdown-Textfeld: vorhandene #-Präfixe der markierten Zeilen ersetzen
+  function setHeadingPrefix(ta, prefix) {
+    var s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
+    var ls = v.lastIndexOf('\n', s - 1) + 1;
+    var le = v.indexOf('\n', e); if (le < 0) { le = v.length; }
+    var out = v.slice(ls, le).split('\n').map(function (l) { return prefix + l.replace(/^#{1,6}\s+/, ''); }).join('\n');
+    ta.value = v.slice(0, ls) + out + v.slice(le);
+    ta.focus();
+    fire(ta);
+  }
   function mdAction(ta, what, b) {
     switch (what) {
-      case 'h2': linePrefix(ta, '## '); break;
-      case 'h3': linePrefix(ta, '### '); break;
       case 'bold': wrap(ta, '**', '**', 'fett'); break;
       case 'italic': wrap(ta, '*', '*', 'kursiv'); break;
+      case 'strike': wrap(ta, '~~', '~~', 'durchgestrichen'); break;
       case 'ul': linePrefix(ta, '- '); break;
       case 'ol': linePrefix(ta, '', true); break;
       case 'link': wrap(ta, '[', '](https://)', 'Linktext'); break;
-      case 'code': if (ta.selectionStart !== ta.selectionEnd && ta.value.slice(ta.selectionStart, ta.selectionEnd).indexOf('\n') < 0) { wrap(ta, '`', '`'); } else { wrap(ta, '\n```\n', '\n```\n', 'Code'); } break;
+      case 'code': wrap(ta, '`', '`', 'Code'); break;
+      case 'codeblock': wrap(ta, '\n```\n', '\n```\n', 'Code'); break;
+      case 'hr': block(ta, '---'); break;
       case 'table': block(ta, '| Spalte 1 | Spalte 2 |\n| --- | --- |\n| Wert | Wert |'); break;
       case 'callout': block(ta, '> [!' + b.getAttribute('data-kind') + ']\n> Text'); break;
     }
@@ -53,34 +64,56 @@
   function visualAction(ed, what, b) {
     var c = ed.chain().focus();
     switch (what) {
-      case 'h2': c.toggleHeading({ level: 2 }).run(); break;
-      case 'h3': c.toggleHeading({ level: 3 }).run(); break;
+      case 'undo': c.undo().run(); break;
+      case 'redo': c.redo().run(); break;
       case 'bold': c.toggleBold().run(); break;
       case 'italic': c.toggleItalic().run(); break;
+      case 'strike': c.toggleStrike().run(); break;
+      case 'code': c.toggleCode().run(); break;
+      case 'codeblock': c.toggleCodeBlock().run(); break;
       case 'ul': c.toggleBulletList().run(); break;
       case 'ol': c.toggleOrderedList().run(); break;
-      case 'link': {
-        var old = ed.getAttributes('link').href || 'https://';
-        var href = window.prompt('Adresse des Links (leer = Link entfernen):', old);
-        if (href === null) { return; }
-        href = href.trim();
-        if (href === '') { c.extendMarkRange('link').unsetLink().run(); return; }
-        if (ed.state.selection.empty && !ed.isActive('link')) {
-          c.insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href: href } }] }).run();
-        } else {
-          c.extendMarkRange('link').setLink({ href: href }).run();
-        }
-        break;
-      }
-      case 'code': if (ed.state.selection.empty || ed.isActive('codeBlock')) { c.toggleCodeBlock().run(); } else { c.toggleCode().run(); } break;
+      case 'hr': c.setHorizontalRule().run(); break;
+      case 'link': editLink(ed); break;
       case 'table': c.insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run(); break;
-      case 'row': c.addRowAfter().run(); break;
-      case 'col': c.addColumnAfter().run(); break;
+      case 'rowBefore': c.addRowBefore().run(); break;
+      case 'rowAfter': c.addRowAfter().run(); break;
+      case 'colBefore': c.addColumnBefore().run(); break;
+      case 'colAfter': c.addColumnAfter().run(); break;
       case 'delrow': c.deleteRow().run(); break;
       case 'delcol': c.deleteColumn().run(); break;
+      case 'deltable': c.deleteTable().run(); break;
       case 'callout': c.setCallout(b.getAttribute('data-kind')).run(); break;
     }
   }
+  function editLink(ed) {
+    var old = ed.getAttributes('link').href || 'https://';
+    var href = window.prompt('Adresse des Links (leer = Link entfernen):', old);
+    if (href === null) { ed.commands.focus(); return; }
+    href = href.trim();
+    var c = ed.chain().focus();
+    if (href === '') { c.extendMarkRange('link').unsetLink().run(); return; }
+    if (ed.state.selection.empty && !ed.isActive('link')) {
+      c.insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href: href } }] }).run();
+    } else {
+      c.extendMarkRange('link').setLink({ href: href }).run();
+    }
+  }
+  // Bild hochladen → Promise mit {src, alt} (oder null)
+  function uploadImage(url, file) {
+    var fd = new FormData();
+    fd.append('file', file);
+    fd.append('_csrf', csrf());
+    return fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch', 'X-CSRF-Token': csrf() } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.error) { alert(j.error); return null; }
+        var alt = (j.markdown.match(/^!\[([^\]]*)\]/) || [])[1] || '';
+        return { src: j.url, alt: alt, markdown: j.markdown };
+      })
+      .catch(function () { alert('Das Bild konnte nicht hochgeladen werden.'); return null; });
+  }
+  var ACTIVE = { bold: 'bold', italic: 'italic', strike: 'strike', code: 'code', ul: 'bulletList', ol: 'orderedList', link: 'link' };
 
   document.querySelectorAll('[data-md-editor]').forEach(function (box) {
     var ta = box.querySelector('textarea.mde-source');
@@ -88,16 +121,46 @@
     var preview = box.querySelector('.mde-preview');
     var bar = box.querySelector('.md-toolbar');
     var tabs = box.querySelectorAll('.mde-tabs [data-mode]');
+    var fmt = bar.querySelector('select[data-md-format]');
+    var tableTools = bar.querySelector('.mde-table-tools');
+    var menu = bar.querySelector('details.mde-menu');
+    var up = bar.querySelector('input[data-upload]');
     var api = null, synced = ta.value, mode = 'markdown';
     var hasVisual = !!(window.KbEditor && window.KbEditor.create);
 
+    function refresh() {
+      if (!api || mode !== 'normal') {
+        bar.querySelectorAll('[aria-pressed]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        tableTools.hidden = true;
+        return;
+      }
+      var ed = api.editor;
+      Object.keys(ACTIVE).forEach(function (k) {
+        var btn = bar.querySelector('button[data-md="' + k + '"][aria-pressed]');
+        if (btn) { btn.setAttribute('aria-pressed', ed.isActive(ACTIVE[k]) ? 'true' : 'false'); }
+      });
+      var v = 'p';
+      [2, 3, 4].forEach(function (l) { if (ed.isActive('heading', { level: l })) { v = 'h' + l; } });
+      if (ed.isActive('heading', { level: 1 })) { v = 'h2'; }
+      if (ed.isActive('codeBlock')) { v = 'codeblock'; }
+      fmt.value = v;
+      tableTools.hidden = !ed.isActive('table');
+      bar.querySelector('button[data-md="undo"]').disabled = !ed.can().undo();
+      bar.querySelector('button[data-md="redo"]').disabled = !ed.can().redo();
+    }
     function ensureVisual() {
       if (api || !hasVisual) { return; }
       try {
         api = window.KbEditor.create(visual, ta.value, {
-          onChange: function () { ta.value = synced = api.getMarkdown(); fire(ta); }
+          onChange: function () { ta.value = synced = api.getMarkdown(); fire(ta); },
+          upload: function (file) { return up ? uploadImage(up.getAttribute('data-upload'), file) : Promise.resolve(null); }
         });
         synced = ta.value;
+        api.editor.on('transaction', refresh);
+        api.editor.on('focus', refresh);
+        visual.addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); editLink(api.editor); }
+        });
       } catch (err) { hasVisual = false; api = null; }
     }
     function renderPreview() {
@@ -125,6 +188,7 @@
       tabs.forEach(function (t) { t.setAttribute('aria-selected', t.getAttribute('data-mode') === m ? 'true' : 'false'); });
       if (m === 'preview') { renderPreview(); }
       if (m === 'normal' && api) { api.editor.commands.focus(); }
+      refresh();
       try { if (m !== 'preview') { localStorage.setItem('kb-editor-mode', m); } } catch (e) {}
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { setMode(t.getAttribute('data-mode')); }); });
@@ -137,33 +201,42 @@
       if (!b) { return; }
       var what = b.getAttribute('data-md');
       if (mode === 'normal' && api) { visualAction(api.editor, what, b); } else { mdAction(ta, what, b); }
+      if (menu && menu.contains(b)) { menu.open = false; }
     });
+    fmt.addEventListener('change', function () {
+      var v = fmt.value;
+      if (mode === 'normal' && api) {
+        var c = api.editor.chain().focus();
+        if (v === 'p') { c.setParagraph().run(); }
+        else if (v === 'codeblock') { c.setCodeBlock().run(); }
+        else { c.setHeading({ level: parseInt(v.slice(1), 10) }).run(); }
+      } else if (v === 'codeblock') {
+        wrap(ta, '\n```\n', '\n```\n', 'Code');
+      } else {
+        setHeadingPrefix(ta, v === 'p' ? '' : '#'.repeat(parseInt(v.slice(1), 10)) + ' ');
+      }
+    });
+    // Menü «Einfügen» schliesst bei Klick daneben oder Escape
+    if (menu) {
+      document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) { menu.open = false; } });
+      menu.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); } });
+    }
     var inc = bar.querySelector('select[data-md-include]');
     if (inc) {
       inc.addEventListener('change', function () {
         if (!inc.value) { return; }
         if (mode === 'normal' && api) { api.editor.chain().focus().insertInclude(inc.value).run(); } else { block(ta, '{{include:' + inc.value + '}}'); }
         inc.value = '';
+        if (menu) { menu.open = false; }
       });
     }
-    var up = bar.querySelector('input[data-upload]');
     if (up) {
       up.addEventListener('change', function () {
         if (!up.files.length) { return; }
-        var fd = new FormData();
-        fd.append('file', up.files[0]);
-        fd.append('_csrf', csrf());
-        fetch(up.getAttribute('data-upload'), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch', 'X-CSRF-Token': csrf() } })
-          .then(function (r) { return r.json(); })
-          .then(function (j) {
-            if (j.error) { alert(j.error); return; }
-            if (mode === 'normal' && api) {
-              var alt = (j.markdown.match(/^!\[([^\]]*)\]/) || [])[1] || '';
-              api.editor.chain().focus().setImage({ src: j.url, alt: alt }).run();
-            } else { block(ta, j.markdown); }
-          })
-          .catch(function () { alert('Das Bild konnte nicht hochgeladen werden.'); })
-          .finally(function () { up.value = ''; });
+        uploadImage(up.getAttribute('data-upload'), up.files[0]).then(function (img) {
+          if (!img) { return; }
+          if (mode === 'normal' && api) { api.editor.chain().focus().setImage({ src: img.src, alt: img.alt }).run(); } else { block(ta, img.markdown); }
+        }).finally(function () { up.value = ''; });
       });
     }
     // Vor dem Speichern den aktuellen Stand übernehmen

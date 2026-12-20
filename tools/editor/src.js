@@ -165,6 +165,41 @@ const MdTable = Table.extend({
   },
 });
 
+// Einfügen aus Word/Outlook: Office-Reste entfernen, Word-Aufzählungen (mso-list) zu echten Listen machen
+export function cleanPastedHtml(html) {
+  if (!/mso-|urn:schemas-microsoft-com|<o:p|class="?Mso/i.test(html)) { return html; }
+  html = html.replace(/<!--\[if[\s\S]*?<!\[endif\]-->/gi, '')
+    .replace(/<!\[if !supportLists\]>([\s\S]*?)<!\[endif\]>/gi, (_m, inner) =>
+      '<span data-mso-marker="' + inner.replace(/<[^>]+>/g, '').replace(/&nbsp;|\s|"/g, '') + '"></span>')
+    .replace(/<\/?o:p[^>]*>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '');
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const paras = Array.from(doc.body.querySelectorAll('p')).filter((p) => /mso-list:/i.test(p.getAttribute('style') || ''));
+  let list = null, last = null;
+  for (const p of paras) {
+    const mk = p.querySelector('[data-mso-marker]');
+    const ordered = mk ? /^(\d+|[a-z]|[ivx]+)[.)]$/i.test(mk.getAttribute('data-mso-marker')) : false;
+    if (mk) { mk.remove(); }
+    if (!list || last !== p.previousElementSibling || (list.tagName === 'OL') !== ordered) {
+      list = doc.createElement(ordered ? 'ol' : 'ul');
+      p.parentNode.insertBefore(list, p);
+    }
+    const li = doc.createElement('li');
+    while (p.firstChild) { li.appendChild(p.firstChild); }
+    list.appendChild(li);
+    p.remove();
+    last = list;
+  }
+  doc.querySelectorAll('[data-mso-marker]').forEach((m) => m.remove());
+  doc.body.querySelectorAll('[style]').forEach((el) => el.removeAttribute('style'));
+  doc.body.querySelectorAll('[class]').forEach((el) => el.removeAttribute('class'));
+  return doc.body.innerHTML;
+}
+
+function imageFiles(list) {
+  return Array.from(list || []).filter((f) => /^image\/(png|jpe?g|gif|webp)$/.test(f.type));
+}
+
 // Ausgabe direkt mit prosemirror-markdown (ohne die Nachbearbeitung von tiptap-markdown, die Fett/Kursiv am Anfang
 // von Listenpunkten und Tabellenzellen beschädigt); die Regeln pro Knoten kommen weiterhin aus tiptap-markdown.
 function toMarkdown(editor) {
@@ -189,12 +224,37 @@ export function create(el, markdown, opts) {
       Markdown.configure({ html: false, tightLists: true, bulletListMarker: '-', linkify: false, breaks: false, transformPastedText: true }),
     ],
     content: markdown || '',
+    editorProps: {
+      transformPastedHTML: cleanPastedHtml,
+      // Screenshots und Bilder per Strg+V oder Ziehen: hochladen und an der Stelle einfügen
+      handlePaste(view, event) {
+        const files = imageFiles(event.clipboardData && event.clipboardData.files);
+        if (!files.length || !opts.upload) { return false; }
+        event.preventDefault();
+        files.forEach((f) => opts.upload(f).then((img) => { if (img) { editor.chain().focus().setImage({ src: img.src, alt: img.alt }).run(); } }));
+        return true;
+      },
+      handleDrop(view, event, _slice, moved) {
+        const files = imageFiles(event.dataTransfer && event.dataTransfer.files);
+        if (moved || !files.length || !opts.upload) { return false; }
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        files.forEach((f) => opts.upload(f).then((img) => {
+          if (!img) { return; }
+          const pos = at ? at.pos : editor.state.selection.to;
+          editor.chain().focus().insertContentAt(pos, { type: 'image', attrs: { src: img.src, alt: img.alt } }).run();
+        }));
+        return true;
+      },
+    },
     onUpdate: () => { if (opts.onChange) { opts.onChange(); } },
   });
   return {
     editor,
     getMarkdown: () => toMarkdown(editor),
-    setMarkdown: (md) => editor.commands.setContent(md || '', { emitUpdate: false }),
+    // Umschalten aus der Markdown-Ansicht: nicht in den Verlauf (Rückgängig soll nicht den ganzen Inhalt ersetzen)
+    setMarkdown: (md) => editor.chain().command(({ tr }) => { tr.setMeta('addToHistory', false); return true; })
+      .setContent(md || '', { emitUpdate: false }).run(),
     destroy: () => editor.destroy(),
   };
 }

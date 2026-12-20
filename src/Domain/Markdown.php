@@ -105,6 +105,10 @@ final class Markdown
 
     private static function callouts(string $html): string
     {
+        // Parsedown verbindet Zitate, die nur durch eine Leerzeile getrennt sind – jeden weiteren [!ART]-Absatz als eigenen Kasten abtrennen
+        $html = preg_replace_callback('#<blockquote>(.*?)</blockquote>#s', static fn(array $m): string => '<blockquote>'
+            . (preg_replace_callback('#</p>\s*<p>\[!([A-Za-z]+)\]#', static fn(array $x): string => isset(self::CALLOUTS[strtoupper($x[1])])
+                ? '</p></blockquote><blockquote><p>[!' . $x[1] . ']' : $x[0], $m[1]) ?? $m[1]) . '</blockquote>', $html) ?? $html;
         return preg_replace_callback('#<blockquote>\s*<p>\[!([A-Za-z]+)\]\s*(?:<br\s*/?>)?\s*(.*?)</blockquote>#s', static function (array $m): string {
             $k = strtoupper($m[1]);
             if (!isset(self::CALLOUTS[$k])) {

@@ -67,8 +67,66 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
     await page.click('.mde-tabs [data-mode="markdown"]');
     const md2 = await page.inputValue('textarea.mde-source');
     if (md2.includes('> [!TIPP]') && md2.includes('| A | B |')) { ok('Hinweiskasten und Tabelle bleiben Markdown'); } else { fail('Rückweg nach Markdown', JSON.stringify(md2)); }
+    // Editor wie Word (Änderungswunsch 6)
+    const mdNow = async () => { await page.click('.mde-tabs [data-mode="markdown"]'); const v = await page.inputValue('textarea.mde-source'); await page.click('.mde-tabs [data-mode="normal"]'); return v; };
+    await page.click('.mde-tabs [data-mode="normal"]');
+    await page.click('.mde-visual strong');
+    const pressed = await page.getAttribute('.md-toolbar button[data-md="bold"]', 'aria-pressed');
+    if (pressed === 'true') { ok('Aktives Format hervorgehoben (Fett)'); } else { fail('Aktives Format hervorgehoben', pressed); }
+    await page.selectOption('select[data-md-format]', 'h2');
+    let m = await mdNow();
+    if (m.startsWith('## Hallo **fett** Welt')) { ok('Formatvorlage «Überschrift 1» → ##'); } else { fail('Formatvorlage', JSON.stringify(m.slice(0, 40))); }
+    await page.click('.mde-visual h2');
+    const fmtVal = await page.inputValue('select[data-md-format]');
+    await page.click('.md-toolbar button[data-md="undo"]');
+    m = await mdNow();
+    if (fmtVal === 'h2' && m.startsWith('Hallo **fett**')) { ok('Formatvorlage angezeigt, Rückgängig wirkt'); } else { fail('Rückgängig', fmtVal + ' ' + JSON.stringify(m.slice(0, 30))); }
+    const toolsBefore = await page.isVisible('.mde-table-tools');
+    await page.click('.mde-visual th >> nth=0');
+    const toolsIn = await page.isVisible('.mde-table-tools');
+    await page.click('.md-toolbar button[data-md="rowAfter"]');
+    m = await mdNow();
+    if (!toolsBefore && toolsIn && (m.match(/^\|/gm) || []).length === 4) { ok('Tabellenwerkzeuge nur in der Tabelle, Zeile eingefügt'); } else { fail('Tabellenwerkzeuge', toolsBefore + '/' + toolsIn + ' ' + JSON.stringify(m)); }
+    // Einfügen aus Word: Aufzählung (mso-list) und Fettschrift, ohne Office-Reste
+    await page.click('.mde-visual p >> nth=0');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => {
+      const html = "<html xmlns:o='urn:schemas-microsoft-com:office:office'><body><!--StartFragment-->"
+        + "<p class=MsoListParagraphCxSpFirst style='mso-list:l0 level1 lfo1'><![if !supportLists]><span style='font-family:Symbol'>·<span>&nbsp;&nbsp;</span></span><![endif]>Erster Punkt<o:p></o:p></p>"
+        + "<p class=MsoListParagraphCxSpLast style='mso-list:l0 level1 lfo1'><![if !supportLists]><span>·</span><![endif]>Zweiter Punkt<o:p></o:p></p>"
+        + "<p class=MsoListParagraphCxSpFirst style='mso-list:l1 level1 lfo2'><![if !supportLists]><span>1.<span>&nbsp;</span></span><![endif]>Schritt eins<o:p></o:p></p>"
+        + "<p class=MsoNormal><b>Wichtig:</b> Text aus Word<o:p></o:p></p><!--EndFragment--></body></html>";
+      const dt = new DataTransfer();
+      dt.setData('text/html', html);
+      dt.setData('text/plain', 'Erster Punkt\nZweiter Punkt\nSchritt eins\nWichtig: Text aus Word');
+      document.querySelector('.mde-visual .ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    m = await mdNow();
+    if (/- Erster Punkt\n- Zweiter Punkt/.test(m) && /1\. Schritt eins/.test(m) && m.includes('**Wichtig:** Text aus Word') && !/mso|o:p|·/i.test(m)) { ok('Einfügen aus Word: Listen und Fett, ohne Office-Reste'); } else { fail('Einfügen aus Word', JSON.stringify(m)); }
+    // Screenshot per Strg+V
+    await page.evaluate(() => {
+      const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAB0AA/8OJbsAAAAASUVORK5CYII=';
+      const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([bin], 'bildschirmfoto.png', { type: 'image/png' }));
+      document.querySelector('.mde-visual .ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    try {
+      await page.waitForSelector('.mde-visual img', { timeout: 8000 });
+      m = await mdNow();
+      if (/!\[[^\]]*\]\([^)]*\/media\//.test(m)) { ok('Screenshot per Strg+V hochgeladen und eingefügt'); } else { fail('Screenshot per Strg+V', JSON.stringify(m.slice(-120))); }
+    } catch (e) { fail('Screenshot per Strg+V', 'kein Bild im Editor'); }
+    await page.click('.mde-visual th >> nth=0');
+    await page.click('.mde-menu > summary');
+    if (process.env.KB_SHOTS) { await page.setViewportSize({ width: 1300, height: 1000 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: process.env.KB_SHOTS + '/editor-word.png' }); }
+    const menuOpen = await page.isVisible('.mde-menu-list button[data-kind="WARNUNG"]');
+    await page.click('.mde-menu-list button[data-kind="WARNUNG"]');
+    const menuClosed = !(await page.isVisible('.mde-menu-list'));
+    const warn = await page.locator('.mde-visual div[data-callout="WARNUNG"]').count();
+    if (menuOpen && menuClosed && warn === 1) { ok('Menü «Einfügen»: Hinweiskasten «Warnung»'); } else { fail('Menü «Einfügen»', [menuOpen, menuClosed, warn].join('/')); }
     await page.click('.mde-tabs [data-mode="preview"]');
-    await page.waitForSelector('.mde-preview .callout-tip', { timeout: 5000 });
+    try { await page.waitForSelector('.mde-preview .callout-tip', { timeout: 5000 }); } catch (e) { console.log('Vorschau-MD: ' + JSON.stringify(await page.inputValue('textarea.mde-source'))); throw e; }
     ok('Vorschau zeigt den Hinweiskasten');
     if (edErrors.length) { fail('Editor ohne Skriptfehler', edErrors.join(' | ')); } else { ok('Editor ohne Skriptfehler'); }
     if (errors.length) { fail('Editor ohne CSP-Fehler', errors.join(' | ')); } else { ok('Editor ohne CSP-Fehler'); }

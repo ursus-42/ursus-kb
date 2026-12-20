@@ -577,6 +577,9 @@ $admin->post('/admin/bausteine', ['skey' => 'b', 'title' => 'B', 'body' => 'B-Te
 $r = $admin->req('POST', '/admin/vorschau', ['body' => '{{include:a}}', '_csrf' => $admin->csrf('/admin')]);
 $j = json_decode($r['body'], true);
 check('Zirkel erkannt und gemeldet', str_contains(implode(' ', $j['warnings'] ?? []), 'Zirkel') && str_contains($j['html'] ?? '', 'A-Text'));
+$r = $admin->req('POST', '/admin/vorschau', ['body' => "> [!WARNUNG]\n> Erster Kasten.\n\n> [!TIPP]\n> Zweiter Kasten.", '_csrf' => $admin->csrf('/admin')]);
+$h = json_decode($r['body'], true)['html'] ?? '';
+check('Zwei Hinweiskästen hintereinander bleiben getrennt', str_contains($h, 'callout-warning') && str_contains($h, 'callout-tip') && !str_contains($h, '[!TIPP]'), $h);
 $r = $admin->post('/admin/bausteine/' . (int)$val("SELECT id FROM snippets WHERE skey='kontakt'") . '/loeschen', [], '/admin/bausteine');
 check('Verwendeter Baustein nicht löschbar', (int)$val("SELECT COUNT(*) FROM snippets WHERE skey='kontakt'") === 1);
 $r = $admin->post('/admin/kategorien/' . $mail . '/loeschen', [], '/admin/kategorien');
