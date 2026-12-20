@@ -4,6 +4,7 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 6 | 20.12.2026 | **Editor wie Word:** Einträge leicht bauen, Bedienung möglichst wie Microsoft Word. Vorschlag: Werkzeugleiste mit Symbolen statt Text, bleibt beim Scrollen oben sichtbar; Formatvorlagen-Auswahl («Standard», «Überschrift 1–3»); aktive Formate hervorgehoben (z. B. «F» gedrückt im fetten Text); Rückgängig/Wiederholen; Tastenkürzel wie Word (Strg+B/I/U/K, Strg+Z/Y); Text aus Word/Outlook einfügen mit bereinigter Formatierung; Bilder und Screenshots per Strg+V oder Ziehen direkt hochladen; Tabellen mit Menü an der Tabelle; Hinweiskasten und Baustein über eine Auswahl «Einfügen»; Inhalt als weisses Blatt dargestellt. Gespeichert wird weiterhin Markdown. «Normal» wird die Standardansicht, Markdown bleibt für Spezialfälle. | aufgenommen |
 
 ## Erledigt
 
