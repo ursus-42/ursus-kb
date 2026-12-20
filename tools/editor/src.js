@@ -1,0 +1,200 @@
+/*
+ * ursus-kb – normaler Editor (WYSIWYG) auf Basis von TipTap, gespeichert wird Markdown.
+ * Eigene Knoten: Hinweiskasten (> [!TIPP] …) und Baustein ({{include:schluessel}}).
+ * Die Markdown-Ausgabe passt zum Darsteller der App (Parsedown): Zeilenumbruch = zwei Leerzeichen,
+ * Tabellen immer als Markdown-Tabelle (Zellen einzeilig), kein HTML.
+ */
+import { Editor, Node, mergeAttributes } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import Image from '@tiptap/extension-image';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
+import HardBreak from '@tiptap/extension-hard-break';
+import { Markdown } from 'tiptap-markdown';
+import { MarkdownSerializerState } from 'prosemirror-markdown';
+
+export const KINDS = {
+  HINWEIS: 'Hinweis', TIPP: 'Tipp', WICHTIG: 'Wichtig', WARNUNG: 'Warnung', ACHTUNG: 'Achtung',
+  NOTE: 'Hinweis', TIP: 'Tipp', IMPORTANT: 'Wichtig', WARNING: 'Warnung', CAUTION: 'Achtung',
+};
+const CALLOUT_RE = /^\[!([A-Za-z]+)\][ \t]*\n?/;
+const INCLUDE_RE = /^\{\{include:([a-z0-9][a-z0-9_-]*)\}\}$/;
+
+const Callout = Node.create({
+  name: 'callout',
+  group: 'block',
+  content: 'block+',
+  defining: true,
+  addAttributes() {
+    return { kind: { default: 'HINWEIS', parseHTML: (el) => (el.getAttribute('data-callout') || 'HINWEIS').toUpperCase() } };
+  },
+  parseHTML() { return [{ tag: 'div[data-callout]' }]; },
+  renderHTML({ node, HTMLAttributes }) {
+    const k = node.attrs.kind;
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-callout': k, class: 'callout callout-' + k.toLowerCase(), 'data-label': KINDS[k] || k }), 0];
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state, node) {
+          state.wrapBlock('> ', null, node, () => {
+            state.write('[!' + node.attrs.kind + ']');
+            state.ensureNewLine();
+            state.renderContent(node);
+          });
+        },
+        parse: {
+          // markdown-it liefert <blockquote><p>[!TIPP]\nText</p></blockquote> → <div data-callout>
+          updateDOM(element) {
+            element.querySelectorAll('blockquote').forEach((bq) => {
+              const p = bq.firstElementChild;
+              if (!p || p.tagName !== 'P') { return; }
+              const first = p.firstChild;
+              if (!first || first.nodeType !== 3) { return; }
+              const m = first.textContent.match(CALLOUT_RE);
+              if (!m || !KINDS[m[1].toUpperCase()]) { return; }
+              first.textContent = first.textContent.slice(m[0].length);
+              if (p.firstChild && p.firstChild.nodeName === 'BR') { p.removeChild(p.firstChild); }
+              if (!p.textContent.trim() && !p.querySelector('img')) { p.remove(); }
+              const div = element.ownerDocument.createElement('div');
+              div.setAttribute('data-callout', m[1].toUpperCase());
+              while (bq.firstChild) { div.appendChild(bq.firstChild); }
+              if (!div.firstChild) { div.appendChild(element.ownerDocument.createElement('p')); }
+              bq.replaceWith(div);
+            });
+          },
+        },
+      },
+    };
+  },
+  addCommands() {
+    return {
+      setCallout: (kind) => ({ commands }) => commands.wrapIn(this.name, { kind }),
+    };
+  },
+});
+
+const Include = Node.create({
+  name: 'include',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return { key: { default: '', parseHTML: (el) => el.getAttribute('data-include') } };
+  },
+  parseHTML() { return [{ tag: 'div[data-include]' }]; },
+  renderHTML({ node }) {
+    return ['div', { 'data-include': node.attrs.key, class: 'include-chip', contenteditable: 'false' }, 'Baustein: ' + node.attrs.key];
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state, node) {
+          state.write('{{include:' + node.attrs.key + '}}');
+          state.closeBlock(node);
+        },
+        parse: {
+          updateDOM(element) {
+            element.querySelectorAll('p').forEach((p) => {
+              const m = p.textContent.trim().match(INCLUDE_RE);
+              if (!m || p.children.length) { return; }
+              const div = element.ownerDocument.createElement('div');
+              div.setAttribute('data-include', m[1]);
+              p.replaceWith(div);
+            });
+          },
+        },
+      },
+    };
+  },
+  addCommands() {
+    return {
+      insertInclude: (key) => ({ commands }) => commands.insertContent({ type: this.name, attrs: { key } }),
+    };
+  },
+});
+
+// Zeilenumbruch: Parsedown kennt «zwei Leerzeichen + Zeilenende», nicht den Backslash
+const Break = HardBreak.extend({
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state, node, parent, index) {
+          for (let i = index + 1; i < parent.childCount; i++) {
+            if (parent.child(i).type !== node.type) {
+              state.write(state.inTable ? ' ' : '  \n');
+              return;
+            }
+          }
+        },
+        parse: {},
+      },
+    };
+  },
+});
+
+// Tabellen immer als Markdown: erste Zeile = Kopf, Zellen einzeilig (mehrere Absätze mit Leerzeichen verbunden)
+const MdTable = Table.extend({
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state, node) {
+          state.inTable = true;
+          node.forEach((row, _p, i) => {
+            state.write('| ');
+            row.forEach((cell, _q, j) => {
+              if (j) { state.write(' | '); }
+              cell.forEach((child, _r, k) => {
+                if (k) { state.write(' '); }
+                if (child.isTextblock) { state.renderInline(child); } else { state.text(child.textContent.replace(/\s+/g, ' '), true); }
+              });
+            });
+            state.write(' |');
+            state.ensureNewLine();
+            if (!i) {
+              state.write('| ' + Array.from({ length: row.childCount }).map(() => '---').join(' | ') + ' |');
+              state.ensureNewLine();
+            }
+          });
+          state.closeBlock(node);
+          state.inTable = false;
+        },
+        parse: {},
+      },
+    };
+  },
+});
+
+// Ausgabe direkt mit prosemirror-markdown (ohne die Nachbearbeitung von tiptap-markdown, die Fett/Kursiv am Anfang
+// von Listenpunkten und Tabellenzellen beschädigt); die Regeln pro Knoten kommen weiterhin aus tiptap-markdown.
+function toMarkdown(editor) {
+  const ser = editor.storage.markdown.serializer;
+  const state = new MarkdownSerializerState(ser.nodes, ser.marks, { hardBreakNodeName: 'hardBreak' });
+  state.renderContent(editor.state.doc);
+  return state.out.replace(/<(https?:\/\/[^>\s]+)>/g, (m, u) => '<' + u.replace(/\\([_*~\[\]])/g, '$1') + '>');
+}
+
+export function create(el, markdown, opts) {
+  opts = opts || {};
+  const editor = new Editor({
+    element: el,
+    injectCSS: false, // CSP: keine Inline-Styles; Gestaltung in app.css
+    extensions: [
+      StarterKit.configure({ hardBreak: false, underline: false, link: { openOnClick: false, autolink: true, protocols: ['https', 'http', 'mailto', 'tel', 'sip'] } }),
+      Break,
+      Image.configure({ inline: true }),
+      MdTable.configure({ resizable: false }),
+      TableRow, TableHeader, TableCell,
+      Callout, Include,
+      Markdown.configure({ html: false, tightLists: true, bulletListMarker: '-', linkify: false, breaks: false, transformPastedText: true }),
+    ],
+    content: markdown || '',
+    onUpdate: () => { if (opts.onChange) { opts.onChange(); } },
+  });
+  return {
+    editor,
+    getMarkdown: () => toMarkdown(editor),
+    setMarkdown: (md) => editor.commands.setContent(md || '', { emitUpdate: false }),
+    destroy: () => editor.destroy(),
+  };
+}

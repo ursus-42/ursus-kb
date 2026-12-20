@@ -30,6 +30,7 @@ final class AdminController
         $r->get('/admin/beitraege', [self::class, 'articles']);
         $r->get('/admin/beitraege/neu', [self::class, 'newArticle']);
         $r->post('/admin/beitraege', [self::class, 'createArticle']);
+        $r->post('/admin/beitraege/sammelaktion', [self::class, 'bulkAction']);
         $r->get('/admin/beitraege/{id}', [self::class, 'editArticle']);
         $r->post('/admin/beitraege/{id}', [self::class, 'saveArticle']);
         $r->post('/admin/beitraege/{id}/aktion', [self::class, 'articleAction']);
@@ -166,6 +167,45 @@ final class AdminController
             Session::flash('ok', $a && $a['status'] === 'published' ? 'Änderungen als Entwurf gespeichert – noch nicht veröffentlicht.' : 'Entwurf gespeichert.');
         }
         throw new Redirect('/admin/beitraege/' . $id);
+    }
+
+    /** Mehrere Beiträge auf einmal veröffentlichen (Auswahl in der Liste). Fehler einzelner Beiträge brechen nicht ab. */
+    public static function bulkAction(Request $r): void
+    {
+        $u = Auth::requireStaff();
+        $ids = array_values(array_unique(array_filter(array_map('intval', $r->inputList('ids')))));
+        $back = '/admin/beitraege' . ($r->input('back') !== '' && str_starts_with($r->input('back'), '?') ? $r->input('back') : '');
+        if ($ids === [] || $r->input('do') !== 'publish') {
+            Session::flash('error', 'Bitte mindestens einen Beitrag auswählen.');
+            throw new Redirect($back);
+        }
+        $ok = 0;
+        $fail = [];
+        foreach ($ids as $id) {
+            $a = Articles::find($id);
+            if ($a === null) {
+                continue;
+            }
+            if ($a['status'] === 'published' && $a['draft_json'] === null) {
+                continue;
+            }
+            try {
+                Articles::publish($id, (int)$u['id']);
+                $ok++;
+            } catch (\App\Core\ValidationError $e) {
+                $fail[] = '«' . $a['title'] . '»: ' . $e->getMessage();
+            }
+        }
+        if ($ok > 0) {
+            Session::flash('ok', $ok . ' Beitrag/Beiträge veröffentlicht.');
+        }
+        if ($fail !== []) {
+            Session::flash('error', count($fail) . ' nicht veröffentlicht – ' . implode(' ', array_slice($fail, 0, 5)) . (count($fail) > 5 ? ' …' : ''));
+        }
+        if ($ok === 0 && $fail === []) {
+            Session::flash('ok', 'Nichts zu veröffentlichen.');
+        }
+        throw new Redirect($back);
     }
 
     public static function articleAction(Request $r): void

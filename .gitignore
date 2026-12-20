@@ -6,3 +6,4 @@
 /dist/
 /vendor/
 .DS_Store
+/tools/editor/node_modules/

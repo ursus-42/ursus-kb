@@ -32,11 +32,13 @@ $items = [
 <meta name="robots" content="noindex">
 <title><?= e(($title ?? 'Verwaltung') . ' – ' . setting('site_name')) ?></title>
 <meta name="color-scheme" content="light dark">
+<script src="<?= asset('theme.js') ?>"></script>
 <link rel="stylesheet" href="<?= asset('app.css') ?>">
 <link rel="icon" href="<?= asset('favicon.svg') ?>" type="image/svg+xml">
 <script src="<?= asset('app.js') ?>" defer></script>
 <script src="<?= asset('vendor/qrcode.js') ?>" defer></script>
-<script src="<?= asset('admin.js') ?>" defer></script>
+<?php if (str_contains($content, 'data-md-editor')): ?><script src="<?= asset('vendor/editor/editor.bundle.js') ?>" defer></script>
+<?php endif ?><script src="<?= asset('admin.js') ?>" defer></script>
 </head>
 <body class="admin">
 <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -51,6 +53,7 @@ $items = [
     </ul>
     <ul class="side-bottom">
       <li><a href="<?= url('/') ?>"><?= icon('eye') ?><span>Zur Seite</span></a></li>
+      <li><?= theme_toggle() ?></li>
       <li><a href="<?= url('/admin/profil') ?>"<?= str_starts_with($path, '/admin/profil') ? ' aria-current="page"' : '' ?>><?= icon('user') ?><span><?= e($u['name'] ?? '') ?></span></a></li>
       <li><form method="post" action="<?= url('/admin/abmelden') ?>"><?= csrf_field() ?><button type="submit"><?= icon('logout') ?><span>Abmelden</span></button></form></li>
     </ul>

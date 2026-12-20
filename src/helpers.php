@@ -92,6 +92,9 @@ function icon(string $name): string
         'folder' => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
         'doc' => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
         'tag' => '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+        'sun' => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+        'moon' => '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+        'contrast' => '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>',
         'eye' => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
         'chat' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
         'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -118,4 +121,12 @@ function icon(string $name): string
 function plural(int $n, string $one, string $many): string
 {
     return fmt_number($n) . ' ' . ($n === 1 ? $one : $many);
+}
+
+/** Umschalter Hell/Dunkel/Automatisch (Wirkung in theme.js/app.js, Wahl bleibt im Browser). */
+function theme_toggle(): string
+{
+    return '<button type="button" class="theme-toggle" data-theme-toggle data-mode="auto" title="Design wechseln">'
+        . '<span class="tm tm-auto">' . icon('contrast') . '</span><span class="tm tm-sun">' . icon('sun') . '</span><span class="tm tm-moon">' . icon('moon') . '</span>'
+        . '<span class="theme-label">Automatisch</span></button>';
 }

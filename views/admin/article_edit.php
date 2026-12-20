@@ -32,46 +32,7 @@ $published = !$isNew && $a['status'] === 'published';
       <label for="e-summary">Kurzbeschreibung <span class="muted small">(erscheint in Listen und Suchmaschinen)</span></label>
       <input id="e-summary" name="summary" maxlength="500" value="<?= e($w['summary']) ?>">
 
-      <div class="md-toolbar" role="toolbar" aria-label="Formatierung" data-for="e-body">
-        <button type="button" data-md="h2" title="Zwischentitel">H2</button>
-        <button type="button" data-md="h3" title="Untertitel">H3</button>
-        <button type="button" data-md="bold" title="Fett"><b>F</b></button>
-        <button type="button" data-md="italic" title="Kursiv"><i>K</i></button>
-        <button type="button" data-md="ul" title="Liste">• Liste</button>
-        <button type="button" data-md="ol" title="Nummerierte Liste">1. Liste</button>
-        <button type="button" data-md="link" title="Link">Link</button>
-        <button type="button" data-md="code" title="Code">Code</button>
-        <button type="button" data-md="table" title="Tabelle">Tabelle</button>
-        <span class="md-sep"></span>
-        <button type="button" data-md="callout" data-kind="HINWEIS">Hinweis</button>
-        <button type="button" data-md="callout" data-kind="TIPP">Tipp</button>
-        <button type="button" data-md="callout" data-kind="WARNUNG">Warnung</button>
-        <button type="button" data-md="callout" data-kind="ACHTUNG">Achtung</button>
-        <span class="md-sep"></span>
-        <label class="md-upload">Bild …<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-upload="<?= e(url('/admin/bilder')) ?>"></label>
-        <?php if ($snippets !== []): ?>
-        <select data-md-include aria-label="Baustein einfügen"><option value="">Baustein …</option>
-          <?php foreach ($snippets as $s): ?><option value="<?= e($s['skey']) ?>"><?= e($s['title']) ?> (<?= e($s['skey']) ?>)</option><?php endforeach ?>
-        </select>
-        <?php endif ?>
-      </div>
-      <div class="md-split">
-        <div>
-          <label for="e-body">Inhalt (Markdown)<span class="req">*</span></label>
-          <textarea id="e-body" name="body" rows="28" class="mono" required data-preview="<?= e(url('/admin/vorschau')) ?>" data-preview-target="e-preview"><?= e($w['body']) ?></textarea>
-        </div>
-        <div>
-          <p class="label">Vorschau</p>
-          <div id="e-preview" class="content preview-box" aria-live="polite"><?= $previewHtml ?? '' ?></div>
-        </div>
-      </div>
-      <details class="help small">
-        <summary>Markdown-Hilfe</summary>
-        <p><code>## Zwischentitel</code>, <code>**fett**</code>, <code>*kursiv*</code>, <code>- Liste</code>, <code>1. Liste</code>, <code>[Text](https://…)</code>,
-          <code>![Beschreibung](/media/…)</code>, Tabellen mit <code>| a | b |</code>, Code mit <code>```</code>.<br>
-          Hinweiskasten: <code>&gt; [!HINWEIS]</code> bzw. TIPP, WICHTIG, WARNUNG, ACHTUNG – Folgezeilen mit <code>&gt;</code>.<br>
-          Baustein einbinden: <code>{{include:schluessel}}</code> auf eigener Zeile.</p>
-      </details>
+      <?= \App\Core\View::partial('admin/_md_editor', ['id' => 'e-body', 'name' => 'body', 'value' => $w['body'], 'label' => 'Inhalt', 'rows' => 28, 'snippets' => $snippets]) ?>
     </div>
 
     <aside class="editor-side">

@@ -17,6 +17,7 @@ $pageTitle = isset($title) && $title !== $site ? $title . ' – ' . $site : $sit
 <?php if (!empty($description)): ?><meta name="description" content="<?= e(mb_substr((string)$description, 0, 300)) ?>"><?php endif ?>
 <?php if (!empty($robots)): ?><meta name="robots" content="<?= e($robots) ?>"><?php endif ?>
 <meta name="color-scheme" content="light dark">
+<script src="<?= asset('theme.js') ?>"></script>
 <link rel="stylesheet" href="<?= asset('app.css') ?>">
 <link rel="icon" href="<?= asset('favicon.svg') ?>" type="image/svg+xml">
 <script src="<?= asset('app.js') ?>" defer></script>
@@ -36,6 +37,7 @@ $pageTitle = isset($title) && $title !== $site ? $title . ' – ' . $site : $sit
     </form>
     <?php endif ?>
     <nav class="topnav" aria-label="Konto">
+      <?= theme_toggle() ?>
       <?php if ($user !== null && $user['role'] !== 'customer'): ?>
         <a href="<?= url('/admin') ?>"><?= icon('gear') ?> Verwaltung</a>
       <?php elseif ($user !== null): ?>

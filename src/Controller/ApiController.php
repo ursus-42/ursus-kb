@@ -16,6 +16,7 @@ use App\Domain\Articles;
 use App\Domain\Categories;
 use App\Domain\Markdown;
 use App\Domain\Media;
+use App\Domain\Redirects;
 use App\Domain\Snippets;
 use App\Domain\Tags;
 use App\Version;
@@ -42,6 +43,10 @@ final class ApiController
         $r->get('/api/v1/snippets/{key}', self::guard([self::class, 'snippet']));
         $r->post('/api/v1/media', self::guard([self::class, 'media']));
         $r->post('/api/v1/preview', self::guard([self::class, 'preview']));
+        $r->post('/api/v1/categories', self::guard([self::class, 'createCategory']));
+        $r->add('PUT', '/api/v1/categories/{id}', self::guard([self::class, 'updateCategory']));
+        $r->get('/api/v1/redirects', self::guard([self::class, 'redirects']));
+        $r->post('/api/v1/redirects', self::guard([self::class, 'addRedirects']));
     }
 
     private static function guard(callable $h): callable
@@ -67,6 +72,86 @@ final class ApiController
     public static function status(Request $r): void
     {
         View::json(['ok' => true, 'version' => Version::VERSION, 'site' => Settings::get('site_name'), 'token' => self::$token['name']]);
+    }
+
+    /** @return array<string,mixed> */
+    private static function categoryOut(int $id): array
+    {
+        $c = Categories::find($id) ?? throw new HttpException(404, 'Die Kategorie gibt es nicht.');
+        return [
+            'id' => (int)$c['id'], 'parent_id' => $c['parent_id'] === null ? null : (int)$c['parent_id'], 'name' => $c['name'],
+            'slug' => $c['slug'], 'description' => $c['description'], 'icon' => $c['icon'], 'position' => (int)$c['position'],
+            'path' => implode(' › ', array_column(Categories::path($id), 'name')),
+        ];
+    }
+
+    /** Kategorie-Angaben aus JSON; «parent» als ID oder Slug, null = oberste Ebene. */
+    private static function categoryPayload(Request $r, ?array $old): array
+    {
+        $j = $r->json();
+        $d = $old !== null ? ['name' => $old['name'], 'slug' => $old['slug'], 'description' => $old['description'], 'icon' => $old['icon'],
+            'position' => $old['position'], 'parent_id' => $old['parent_id']] : [];
+        foreach (['name', 'slug', 'description', 'icon'] as $k) {
+            if (array_key_exists($k, $j)) {
+                $d[$k] = (string)$j[$k];
+            }
+        }
+        if (array_key_exists('position', $j)) {
+            $d['position'] = (int)$j['position'];
+        }
+        if (array_key_exists('parent', $j)) {
+            $p = $j['parent'];
+            if ($p === null || $p === '' || $p === 0) {
+                $d['parent_id'] = null;
+            } elseif (is_int($p) || ctype_digit((string)$p)) {
+                $d['parent_id'] = (int)$p;
+            } else {
+                $d['parent_id'] = (int)((Categories::bySlug((string)$p) ?? throw new ValidationError('Übergeordnete Kategorie «' . $p . '» gibt es nicht.'))['id']);
+            }
+        }
+        return $d;
+    }
+
+    public static function createCategory(Request $r): void
+    {
+        $id = Categories::save(null, self::categoryPayload($r, null));
+        View::json(self::categoryOut($id), 201);
+    }
+
+    public static function updateCategory(Request $r): void
+    {
+        $id = self::id($r);
+        $old = Categories::find($id) ?? throw new HttpException(404, 'Die Kategorie gibt es nicht.');
+        Categories::save($id, self::categoryPayload($r, $old));
+        View::json(self::categoryOut($id));
+    }
+
+    public static function redirects(Request $r): void
+    {
+        View::json(array_map(static fn($x) => ['source' => $x['source_path'], 'target' => $x['target_path'], 'hits' => (int)$x['hits']],
+            Db::all('SELECT * FROM redirects ORDER BY source_path')));
+    }
+
+    /** Eine Weiterleitung {source, target} oder mehrere {items: [{source, target}, …]} (höchstens 500). */
+    public static function addRedirects(Request $r): void
+    {
+        $j = $r->json();
+        $items = isset($j['items']) && is_array($j['items']) ? $j['items'] : [$j];
+        if (count($items) > 500) {
+            throw new ValidationError('Höchstens 500 Weiterleitungen pro Aufruf.');
+        }
+        $n = 0;
+        Db::tx(static function () use ($items, &$n): void {
+            foreach ($items as $i => $it) {
+                if (!is_array($it)) {
+                    throw new ValidationError('Eintrag ' . ($i + 1) . ' ist ungültig.');
+                }
+                Redirects::addManual((string)($it['source'] ?? ''), (string)($it['target'] ?? ''));
+                $n++;
+            }
+            Audit::log('redirect_add', '', $n . ' Weiterleitung(en) über die API');
+        });
+        View::json(['ok' => true, 'added' => $n], 201);
     }
 
     public static function categories(Request $r): void

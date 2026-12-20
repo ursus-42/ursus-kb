@@ -1,0 +1,18 @@
+{
+  "name": "ursus-kb-editor",
+  "private": true,
+  "description": "B\u00fcndel f\u00fcr den normalen Editor (TipTap + Markdown). Bauen mit ./build.sh \u2013 Ergebnis liegt in public/assets/vendor/editor/.",
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "@tiptap/core": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extension-table": "3.35.3",
+    "tiptap-markdown": "0.9.0",
+    "prosemirror-markdown": "1.14.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

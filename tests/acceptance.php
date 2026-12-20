@@ -478,6 +478,35 @@ check('Prüfung nach 6 Monaten fällig', in_array($aid, array_column(json_decode
 $r = $api->req('POST', '/api/v1/articles/' . $aid . '/review', json_encode(['note' => 'Links geprüft (Claude)']), $auth);
 check('Prüfung über API festgehalten', $r['status'] === 200 && $val('SELECT review_note FROM articles WHERE id = ?', [$aid]) === 'Links geprüft (Claude)');
 check('Protokoll nennt API', (int)$val("SELECT COUNT(*) FROM audit_log WHERE actor = 'api:Claude'") >= 3);
+// Kategorien und Weiterleitungen über die API (Änderungswünsche 2 und 3)
+$r = $api->req('POST', '/api/v1/categories', json_encode(['name' => '3CX Telefonie', 'description' => 'Telefonie mit 3CX']), $auth);
+$c3 = json_decode($r['body'], true);
+check('API: Kategorie angelegt (201)', $r['status'] === 201 && ($c3['slug'] ?? '') === '3cx-telefonie' && $c3['parent_id'] === null, $r['body']);
+$r = $api->req('POST', '/api/v1/categories', json_encode(['name' => 'Client V20', 'parent' => '3cx-telefonie', 'position' => 2]), $auth);
+$cv = json_decode($r['body'], true);
+check('API: Unterkategorie über Slug der Oberkategorie', $r['status'] === 201 && ($cv['parent_id'] ?? 0) === $c3['id'] && str_contains($cv['path'] ?? '', '3CX Telefonie › Client V20'), $r['body']);
+$r = $api->req('PUT', '/api/v1/categories/' . $c3['id'], json_encode(['parent' => $cv['id']]), $auth);
+check('API: Zirkel in Kategorien abgelehnt (422)', $r['status'] === 422, $r['body']);
+$r = $api->req('PUT', '/api/v1/categories/' . $cv['id'], json_encode(['name' => 'Client V20 (neu)', 'parent' => null]), $auth);
+$cv2 = json_decode($r['body'], true);
+check('API: Kategorie geändert und nach oben verschoben', $r['status'] === 200 && $cv2['name'] === 'Client V20 (neu)' && $cv2['parent_id'] === null, $r['body']);
+$r = $api->req('POST', '/api/v1/categories', json_encode(['name' => '']), $auth);
+check('API: Kategorie ohne Namen abgelehnt', $r['status'] === 422);
+check('API: Kategorien im Protokoll', (int)$val("SELECT COUNT(*) FROM audit_log WHERE action IN ('category_create','category_update') AND actor = 'api:Claude'") >= 3);
+$r = $api->req('POST', '/api/v1/redirects', json_encode(['items' => [
+    ['source' => '/content/4/89/de/mein-mailpostfach-ist-gehackt&excl-was-nun&quest.html', 'target' => '/beitrag/mailpostfach-gehackt'],
+    ['source' => 'https://kb.example.ch/content/1/2/de/alt.html', 'target' => '/kategorie/e-mail'],
+]]), $auth);
+check('API: Weiterleitungen in Menge angelegt', $r['status'] === 201 && (json_decode($r['body'], true)['added'] ?? 0) === 2, $r['body']);
+$r = $pub->get('/content/4/89/de/mein-mailpostfach-ist-gehackt&excl-was-nun&quest.html');
+check('Alte phpMyFAQ-Adresse leitet weiter (301)', $r['status'] === 301 && str_ends_with($r['location'], '/beitrag/mailpostfach-gehackt'), $r['status'] . ' ' . $r['location']);
+$r = $pub->get('/content/1/2/de/alt.html');
+check('Vollständige alte Adresse: nur der Pfad zählt', $r['status'] === 301 && str_ends_with($r['location'], '/kategorie/e-mail'));
+$r = $api->req('POST', '/api/v1/redirects', json_encode(['items' => [['source' => '/ok-1', 'target' => '/beitrag/x'], ['source' => '/ok-2', 'target' => 'ohne-schraegstrich']]]), $auth);
+check('API: fehlerhafte Weiterleitung → nichts gespeichert', $r['status'] === 422 && (int)$val("SELECT COUNT(*) FROM redirects WHERE source_path = '/ok-1'") === 0, $r['body']);
+$r = $api->req('GET', '/api/v1/redirects', null, $auth);
+check('API: Weiterleitungen auflisten', in_array('/content/1/2/de/alt.html', array_column(json_decode($r['body'], true), 'source'), true));
+
 $tid = (int)$val('SELECT id FROM api_tokens LIMIT 1');
 $admin->post('/admin/api/' . $tid, ['do' => 'revoke'], '/admin/api');
 $r = $api->req('GET', '/api/v1/status', null, $auth);
@@ -552,6 +581,40 @@ $r = $admin->post('/admin/bausteine/' . (int)$val("SELECT id FROM snippets WHERE
 check('Verwendeter Baustein nicht löschbar', (int)$val("SELECT COUNT(*) FROM snippets WHERE skey='kontakt'") === 1);
 $r = $admin->post('/admin/kategorien/' . $mail . '/loeschen', [], '/admin/kategorien');
 check('Kategorie mit Inhalt nicht löschbar', (int)$val('SELECT COUNT(*) FROM categories WHERE id = ?', [$mail]) === 1);
+
+// ---------- Sammelaktionen, Editor, Design (Änderungswünsche 1, 3, 4, 5) ----------
+section('Sammelaktionen und Editor');
+$admin->post('/admin/beitraege', ['title' => 'Sammel Eins', 'body' => 'Text eins.', 'categories' => [$sich], 'action' => 'save'], '/admin/beitraege/neu');
+$admin->post('/admin/beitraege', ['title' => 'Sammel Zwei', 'body' => 'Text zwei.', 'action' => 'save'], '/admin/beitraege/neu');
+$s1 = (int)$val("SELECT id FROM articles WHERE slug='sammel-eins'");
+$s2 = (int)$val("SELECT id FROM articles WHERE slug='sammel-zwei'");
+$r = $admin->get('/admin/beitraege');
+check('Beitragsliste mit Auswahl und Sammelaktion', str_contains($r['body'], 'name="ids[]" value="' . $s1 . '"') && str_contains($r['body'], 'Ausgewählte veröffentlichen'));
+$r = $admin->post('/admin/beitraege/sammelaktion', ['do' => 'publish', 'ids' => [$s1, $s2]], '/admin/beitraege');
+$body = $admin->follow($r)['body'];
+check('Sammelaktion: mit Kategorie veröffentlicht', $val('SELECT status FROM articles WHERE id = ?', [$s1]) === 'published' && str_contains($body, '1 Beitrag'), $body);
+check('Sammelaktion: ohne Kategorie bleibt Entwurf mit Meldung', $val('SELECT status FROM articles WHERE id = ?', [$s2]) === 'draft' && str_contains($body, 'nicht veröffentlicht'));
+$r = $admin->post('/admin/beitraege/sammelaktion', ['do' => 'publish'], '/admin/beitraege');
+check('Sammelaktion ohne Auswahl → Hinweis', str_contains($admin->follow($r)['body'], 'mindestens einen Beitrag'));
+$r = $eva->post('/admin/beitraege/sammelaktion', ['do' => 'publish', 'ids' => [$s2]], '/admin/beitraege');
+check('Sammelaktion auch für Redaktion', $r['status'] === 303);
+$r = (new Client($base))->req('POST', '/admin/beitraege/sammelaktion', ['do' => 'publish', 'ids' => [$s2]]);
+check('Sammelaktion ohne Anmeldung abgelehnt, nichts veröffentlicht', $r['status'] !== 200 && $val('SELECT status FROM articles WHERE id = ?', [$s2]) === 'draft');
+
+$r = $admin->post('/admin/weiterleitungen', ['do' => 'bulk', 'lines' => "# alte Seite\n/content/9/1/de/a.html ; /beitrag/sammel-eins\nhttps://kb.example.ch/content/9/2/de/b.html\t/kategorie/sicherheit\n"], '/admin/weiterleitungen');
+check('Weiterleitungen als Liste gespeichert', str_contains($admin->follow($r)['body'], '2 Weiterleitung') && $pub->get('/content/9/2/de/b.html')['location'] !== '');
+$r = $admin->post('/admin/weiterleitungen', ['do' => 'bulk', 'lines' => "/content/9/3/de/c.html ; /x\nnur-eine-spalte"], '/admin/weiterleitungen');
+check('Fehlerhafte Liste: Zeilennummer, nichts gespeichert', str_contains($admin->follow($r)['body'], 'Zeile 2') && (int)$val("SELECT COUNT(*) FROM redirects WHERE source_path = '/content/9/3/de/c.html'") === 0);
+
+$r = $admin->get('/admin/beitraege/neu');
+check('Editor mit Ansichten Normal/Markdown/Vorschau', str_contains($r['body'], 'data-md-editor') && str_contains($r['body'], 'data-mode="normal"') && str_contains($r['body'], 'data-mode="preview"') && str_contains($r['body'], 'editor.bundle.js'));
+check('Editor-Bündel ausgeliefert', ($b = $pub->get('/assets/vendor/editor/editor.bundle.js'))['status'] === 200 && str_contains($b['body'], 'KbEditor'));
+check('Editor-Bündel nur auf Editor-Seiten', !str_contains($admin->get('/admin')['body'], 'editor.bundle.js'));
+$r = $admin->get('/admin/bausteine/neu');
+check('Bausteine nutzen denselben Editor', str_contains($r['body'], 'data-md-editor'));
+$r = $pub->get('/');
+check('Design-Umschalter auf der Seite', str_contains($r['body'], 'data-theme-toggle') && str_contains($r['body'], 'theme.js'));
+check('Design-Umschalter im Backend', str_contains($admin->get('/admin')['body'], 'data-theme-toggle'));
 
 // ---------- Archiv, Sitemap ----------
 section('Archiv und Sitemap');

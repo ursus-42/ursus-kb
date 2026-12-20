@@ -6,7 +6,7 @@ Einfache PHP-/MySQL-App ohne Framework und ohne Composer: hochladen, Installatio
 - **Frontend** (öffentlich): Suche zuoberst als Einstieg, darunter Themenbereiche und Schlagworte; Kategorien mit
   Unterkategorien, Beiträge (ein Beitrag kann in mehreren Kategorien stehen), Aufrufzähler, Kommentare mit Mailbestätigung
   oder Kundenkonto.
-- **Backend** (`/admin`): Beiträge in Markdown mit Live-Vorschau, Entwurf → Veröffentlichen, Versionen, Bausteine
+- **Backend** (`/admin`): Beiträge im Editor «Normal» (wie Word) oder «Markdown» mit Vorschau, Sammel-Veröffentlichung, Entwurf → Veröffentlichen, Versionen, Bausteine
   (`{{include:schluessel}}`, an mehreren Orten wiederverwendbar), Bilder, Kommentare freischalten, Benutzer, Einstellungen,
   API-Schlüssel, Weiterleitungen, Aktualisierung, Protokoll.
 - **Anmeldung Redaktion:** Passkey oder Passwort + Code aus der Authenticator-App (TOTP), Wiederherstellungscodes.
@@ -77,6 +77,7 @@ alle Installationen nur noch signierte Pakete.
 
 ```bash
 php -S 127.0.0.1:8099 -t public tests/router.php      # Entwicklungsserver (KB_CONFIG=/pfad/config.php möglich)
+sh tools/editor/build.sh                               # Editor-Bündel neu bauen (Node.js, nur bei Änderungen am Editor)
 php tests/acceptance.php                               # Abnahmetests (braucht MySQL/MariaDB, siehe Kopf der Datei)
 ```
 

@@ -269,6 +269,29 @@ final class AdminSystemController
         Auth::requireAdmin();
         if ($r->input('do') === 'delete') {
             Db::run('DELETE FROM redirects WHERE id = :id', ['id' => (int)$r->input('id')]);
+        } elseif ($r->input('do') === 'bulk') {
+            $n = 0;
+            Db::tx(static function () use ($r, &$n): void {
+                foreach (preg_split('/\R/', $r->input('lines')) ?: [] as $i => $line) {
+                    $line = trim($line);
+                    if ($line === '' || str_starts_with($line, '#')) {
+                        continue;
+                    }
+                    $parts = preg_split('/\s*[;\t]\s*|\s+/', $line, 2) ?: [];
+                    if (count($parts) !== 2) {
+                        throw new ValidationError('Zeile ' . ($i + 1) . ': bitte «alte Adresse ; neue Adresse».');
+                    }
+                    try {
+                        Redirects::addManual($parts[0], $parts[1]);
+                    } catch (ValidationError $e) {
+                        throw new ValidationError('Zeile ' . ($i + 1) . ': ' . $e->getMessage());
+                    }
+                    $n++;
+                }
+            });
+            Audit::log('redirect_bulk', '', $n . ' Weiterleitung(en)');
+            Session::flash('ok', $n . ' Weiterleitung(en) gespeichert.');
+            throw new Redirect('/admin/weiterleitungen');
         } else {
             Redirects::addManual($r->input('source'), $r->input('target'));
         }

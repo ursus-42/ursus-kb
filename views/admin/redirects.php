@@ -8,6 +8,15 @@
     <div><label for="r-dst">Ziel</label><input id="r-dst" name="target" required placeholder="/beitrag/…"></div>
     <div><button class="btn btn-primary" type="submit">Hinzufügen</button></div>
   </form>
+  <details class="bulk"<?= old('lines') !== '' ? ' open' : '' ?>>
+    <summary>Mehrere auf einmal …</summary>
+    <form class="form" method="post" action="<?= url('/admin/weiterleitungen') ?>">
+      <?= csrf_field() ?>
+      <label for="r-lines">Pro Zeile: alte Adresse <code>;</code> neue Adresse (auch aus Excel kopiert, Tabulator geht ebenso)</label>
+      <textarea id="r-lines" name="lines" rows="8" class="mono" placeholder="https://kb.example.ch/content/4/89/de/alt.html ; /beitrag/neu"><?= e(old('lines')) ?></textarea>
+      <button class="btn btn-primary" name="do" value="bulk">Alle speichern</button>
+    </form>
+  </details>
   <?php if ($rows !== []): ?>
   <table class="table">
     <thead><tr><th>Alte Adresse</th><th>Ziel</th><th class="num">Aufrufe</th><th></th></tr></thead>

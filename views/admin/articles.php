@@ -19,11 +19,20 @@ $tabs = ['' => 'Aktiv', 'entwurf' => 'Zur Freigabe', 'published' => 'Veröffentl
 </form>
 <div class="card">
 <?php if ($rows === []): ?><p class="muted">Keine Beiträge.</p><?php else: ?>
+<form method="post" action="<?= url('/admin/beitraege/sammelaktion') ?>" id="bulk" data-confirm="Ausgewählte Beiträge veröffentlichen?">
+  <?= csrf_field() ?>
+  <input type="hidden" name="back" value="<?= e('?' . http_build_query(array_filter(['status' => $status, 'q' => $q, 'kategorie' => $cat ?: '']))) ?>">
+  <div class="bulkbar">
+    <label class="check"><input type="checkbox" data-check-all="ids[]"> Alle auswählen</label>
+    <button class="btn btn-sm btn-primary" name="do" value="publish"><?= icon('check') ?> Ausgewählte veröffentlichen</button>
+    <span class="small muted">Ohne Kategorie wird ein Beitrag nicht veröffentlicht.</span>
+  </div>
 <table class="table">
-  <thead><tr><th>Titel</th><th>Status</th><th class="num">Aufrufe</th><th>Geändert</th><th>Geprüft</th></tr></thead>
+  <thead><tr><th class="sel"><span class="sr-only">Auswahl</span></th><th>Titel</th><th>Status</th><th class="num">Aufrufe</th><th>Geändert</th><th>Geprüft</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $a): ?>
     <tr>
+      <td class="sel"><input type="checkbox" name="ids[]" value="<?= (int)$a['id'] ?>" aria-label="<?= e($a['title']) ?> auswählen"></td>
       <td><a href="<?= url('/admin/beitraege/' . $a['id']) ?>"><?= e($a['title']) ?></a><?= (int)$a['ai_revised'] ? ' <span class="badge badge-ai" title="Mit KI überarbeitet">KI</span>' : '' ?></td>
       <td><?= \App\Core\View::partial('admin/_status', ['a' => $a]) ?></td>
       <td class="num"><?= fmt_number((int)$a['views']) ?></td>
@@ -33,5 +42,6 @@ $tabs = ['' => 'Aktiv', 'entwurf' => 'Zur Freigabe', 'published' => 'Veröffentl
   <?php endforeach ?>
   </tbody>
 </table>
+</form>
 <?php endif ?>
 </div>
