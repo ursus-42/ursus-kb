@@ -4,6 +4,9 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 9 | 20.12.2026 | **Bilder bearbeiten:** im Editor ein Bild anklicken → kleine Bildleiste: Rahmen (an/aus), Ausrichtung (links/mitte/rechts), Grösse zurücksetzen, Beschreibung (Alternativtext) ändern, Bild ersetzen/entfernen. Vorschlag Speicherung: Markdown-Erweiterung nach dem Bild, z. B. `![Text](/media/…){.rahmen .mitte width=480}` – Ausgabe über `Markdown::toHtml` als Klassen bzw. `width`-Attribut (CSP: keine `style`-Attribute). | aufgenommen |
+| 10 | 20.12.2026 | **Bildgrösse durch Ziehen:** Bilder im Editor an einer Ecke ziehen zum Vergrössern/Verkleinern (Seitenverhältnis bleibt, höchstens Blattbreite); gespeichert als `width=…` (siehe Nr. 9), auf dem Handy nie breiter als der Bildschirm. | aufgenommen |
+| 11 | 20.12.2026 | **Schriftfarbe:** Text im Editor einfärben. Vorschlag: feste Auswahl passend zum Design (z. B. Blau, Rot, Orange, Grün, Grau) statt freier Farbwahl – gut lesbar in Hell und Dunkel, einheitlich über alle Beiträge. Speicherung als Markdown-Erweiterung, z. B. `[wichtiger Text]{.rot}`, Ausgabe als `<span class="farbe-rot">`. | aufgenommen |
 
 ## Erledigt
 
