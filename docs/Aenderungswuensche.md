@@ -4,6 +4,8 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 7 | 20.12.2026 | **Standard-Design hell:** ohne eigene Wahl zeigt die Seite das helle Design (heute: Einstellung des Geräts). Dunkel nur, wenn Besucherinnen und Besucher es im Umschalter wählen. Vorschlag: Umschalter nur noch Hell/Dunkel, Wahl «Automatisch» entfällt oder wird optional in den Einstellungen. | aufgenommen |
+| 8 | 20.12.2026 | **Kopfzeile schöner:** Logo und Titel kleben aneinander («URSUS INFORMATIK GmbH» + «Wissensdatenbank»). Vorschlag: Logo, dann eine feine senkrechte Trennlinie mit Abstand, danach der Titel in leichterer Schrift und Grau (z. B. «Wissensdatenbank» bzw. «Hilfe-Center»); Logo etwas grösser (ca. 40–44 px), Kopfzeile etwas höher; auf dem Handy nur Logo, Titel darunter klein bzw. ausgeblendet. Optional Einstellung «Titel neben dem Logo anzeigen». | aufgenommen |
 
 ## Erledigt
 
