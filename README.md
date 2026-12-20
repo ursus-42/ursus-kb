@@ -63,11 +63,14 @@ Unter **Backend → Aktualisierung**:
 ## Neue Version veröffentlichen (Entwicklung)
 
 1. `src/Version.php` erhöhen, `CHANGELOG.md` ergänzen, Tests laufen lassen, committen.
-2. `php tools/release.php build --key=/sicherer/ort/update.key` → `dist/ursus-kb-<version>.zip`, `.zip.sha256`, `.zip.sig`.
-3. Auf GitHub ein Release mit Tag `<version>` anlegen und die drei Dateien anhängen. Der Text des Releases erscheint im Backend.
+2. Tag mit der Version pushen: `git tag 2026.12.1002 && git push origin 2026.12.1002`.
+3. Die GitHub Action `.github/workflows/release.yml` baut das Paket (`php tools/release.php build`), signiert es, falls das
+   Repository-Secret `UPDATE_SIGNING_KEY` gesetzt ist, und legt das Release mit dem Abschnitt aus `CHANGELOG.md` an.
+   Der Text des Releases erscheint im Backend. (Von Hand: `php tools/release.php build --key=…` und die Dateien anhängen.)
 
 **Signatur (empfohlen):** einmalig `php tools/release.php keygen`. Den öffentlichen Schlüssel in `src/UpdateKey.php` eintragen
-und als Version veröffentlichen, den geheimen Schlüssel sicher ablegen (KeePass) – **nie** ins Repository. Ab dann installieren
+und als Version veröffentlichen, den geheimen Schlüssel sicher ablegen (KeePass) und als Repository-Secret `UPDATE_SIGNING_KEY`
+hinterlegen (GitHub → Settings → Secrets and variables → Actions) – **nie** ins Repository. Ab dann installieren
 alle Installationen nur noch signierte Pakete.
 
 ## Entwicklung und Tests

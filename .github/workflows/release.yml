@@ -1,0 +1,44 @@
+# Baut bei jedem Versions-Tag (z. B. 2026.12.1002) das Update-Paket und legt das GitHub-Release an.
+# Signatur: ist das Repository-Secret UPDATE_SIGNING_KEY gesetzt (geheimer Teil aus «php tools/release.php keygen»),
+# wird das Paket zusätzlich signiert (.zip.sig).
+name: Release
+
+on:
+  push:
+    tags: ['20[0-9][0-9].[0-9][0-9].[0-9]*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sodium, zip
+      - name: Version prüfen
+        run: |
+          v=$(grep -oP "VERSION = '\K[^']+" src/Version.php)
+          [ "$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME passt nicht zu src/Version.php ($v)"; exit 1; }
+      - name: Paket bauen
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -n "$UPDATE_SIGNING_KEY" ]; then
+            printf '%s' "$UPDATE_SIGNING_KEY" > "$RUNNER_TEMP/update.key"
+            php tools/release.php build --key="$RUNNER_TEMP/update.key"
+            rm -f "$RUNNER_TEMP/update.key"
+          else
+            php tools/release.php build
+          fi
+      - name: Release-Text aus CHANGELOG.md
+        run: |
+          awk -v v="$GITHUB_REF_NAME" '/^## /{p = index($0, v) > 0; next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          printf '\nInstallation: ZIP herunterladen, entpacken, hochladen und /install aufrufen (siehe README).\n' >> "$RUNNER_TEMP/notes.md"
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

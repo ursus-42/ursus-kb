@@ -4,7 +4,7 @@
  *   php tools/release.php keygen              → Schlüsselpaar erzeugen; öffentlichen Teil in src/UpdateKey.php eintragen,
  *                                               geheimen Teil sicher ablegen (KeePass), NIE ins Repository
  *   php tools/release.php build [--key=DATEI]  → dist/ursus-kb-<version>.zip, .sha256 und (mit Schlüssel) .sig
- * Danach auf GitHub ein Release mit Tag <version> anlegen und die drei Dateien anhängen.
+ * Normalerweise erledigt das die GitHub Action .github/workflows/release.yml beim Pushen eines Versions-Tags.
  */
 declare(strict_types=1);
 
