@@ -2,8 +2,8 @@
 /** @var array $category @var list<array> $path @var list<array> $subs @var array<int,int> $counts @var list<array> $articles */
 use App\Core\View;
 ?>
+<?= View::partial('partials/breadcrumbs', ['path' => array_slice($path, 0, -1), 'current' => $category['name']]) ?>
 <section class="wrap page">
-  <?= View::partial('partials/breadcrumbs', ['path' => array_slice($path, 0, -1)]) ?>
   <h1><?= $category['icon'] !== '' ? '<span class="h-icon" aria-hidden="true">' . e($category['icon']) . '</span> ' : '' ?><?= e($category['name']) ?></h1>
   <?php if ($category['description'] !== ''): ?><p class="lead"><?= e($category['description']) ?></p><?php endif ?>
 

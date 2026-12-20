@@ -4,12 +4,12 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
-| 13 | 20.12.2026 | **Brotkrümel (Kategorienpfad) abgrenzen:** der Pfad «Start › 3CX Telefonie › …» über dem Beitragstitel hebt sich zu wenig ab. Vorschlag: eigene schmale Leiste direkt unter der Kopfzeile (weisser bzw. leicht getönter Hintergrund, feine Linie unten, ganze Breite), Pfad darin klein mit Haus-Symbol und Pfeilen ›, aktuelle Kategorie hervorgehoben; danach mehr Abstand zum Titel. Gleich auf Kategorie-, Schlagwort- und Suchseiten. | aufgenommen |
 
 ## Erledigt
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 13 | 20.12.2026 | **Brotkrümel (Kategorienpfad) abgrenzen:** der Pfad «Start › 3CX Telefonie › …» über dem Beitragstitel hebt sich zu wenig ab. Vorschlag: eigene schmale Leiste direkt unter der Kopfzeile (weisser bzw. leicht getönter Hintergrund, feine Linie unten, ganze Breite), Pfad darin klein mit Haus-Symbol und Pfeilen ›, aktuelle Kategorie hervorgehoben; danach mehr Abstand zum Titel. Gleich auf Kategorie-, Schlagwort- und Suchseiten. | erledigt (2026.12.1005) |
 | 12 | 20.12.2026 | **Beiträge versionieren:** sichtbare Versionsnummer «JJMM-N» pro Beitrag (Monat der letzten Veröffentlichung + Anzahl Veröffentlichungen, z. B. 2612-3), unter dem Beitrag und in der Versionsliste im Backend (Entscheid Urs: Version pro Beitrag, keine feste Beitragsnummer). | erledigt (2026.12.1004) |
 | 9 | 20.12.2026 | **Bilder bearbeiten:** im Editor ein Bild anklicken → kleine Bildleiste: Rahmen (an/aus), Ausrichtung (links/mitte/rechts), Grösse zurücksetzen, Beschreibung (Alternativtext) ändern, Bild ersetzen/entfernen. Vorschlag Speicherung: Markdown-Erweiterung nach dem Bild, z. B. `![Text](/media/…){.rahmen .mitte width=480}` – Ausgabe über `Markdown::toHtml` als Klassen bzw. `width`-Attribut (CSP: keine `style`-Attribute). | erledigt (2026.12.1004) |
 | 10 | 20.12.2026 | **Bildgrösse durch Ziehen:** Bilder im Editor an einer Ecke ziehen zum Vergrössern/Verkleinern (Seitenverhältnis bleibt, höchstens Blattbreite); gespeichert als `width=…` (siehe Nr. 9), auf dem Handy nie breiter als der Bildschirm. | erledigt (2026.12.1004) |

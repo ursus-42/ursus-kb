@@ -4,8 +4,8 @@ use App\Core\Auth;
 use App\Core\View;
 $a = $article;
 ?>
+<?= View::partial('partials/breadcrumbs', ['path' => $path]) ?>
 <article class="wrap page article-page">
-  <?= View::partial('partials/breadcrumbs', ['path' => $path]) ?>
   <?php if ($a['status'] !== 'published'): ?>
     <div class="alert alert-warn" role="note"><?= icon('warn') ?><span>Vorschau – dieser Beitrag ist <?= $a['status'] === 'archived' ? 'archiviert' : 'noch nicht veröffentlicht' ?> und für Besucher nicht sichtbar.</span></div>
   <?php elseif (Auth::isStaff() && $a['draft_json'] !== null): ?>

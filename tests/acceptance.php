@@ -392,6 +392,11 @@ check('Kategorie entfernt → nicht mehr in Sicherheit', !str_contains($r['body'
 check('Zweite Version', (int)$val('SELECT COUNT(*) FROM article_revisions WHERE article_id = ?', [$aid]) === 2);
 $r = $pub->get('/beitrag/mailpostfach-gehackt');
 check('Versionsnummer JJMM-N unter dem Beitrag', str_contains($r['body'], 'Version ' . date('ym') . '-2'), '');
+check('Brotkrümel als eigene Leiste vor dem Beitrag', (int)strpos($r['body'], 'class="crumbbar"') > 0 && strpos($r['body'], 'class="crumbbar"') < strpos($r['body'], '<article') && str_contains($r['body'], 'class="is-current"'));
+$r = $pub->get('/kategorie/e-mail');
+check('Brotkrümel: aktuelle Kategorie hervorgehoben', (bool)preg_match('~<span class="is-current" aria-current="page">E-Mail</span>~', $r['body']));
+$r = $pub->get('/suche?q=Passwort');
+check('Brotkrümel auf der Suchseite', str_contains($r['body'], 'aria-current="page">Suche<'));
 $r = $admin->get('/admin/beitraege/' . $aid);
 check('Versionen im Backend nummeriert', str_contains($r['body'], '>' . date('ym') . '-2<') && str_contains($r['body'], '>' . date('ym') . '-1<'));
 $r = $pub->get('/schlagwort/phishing');

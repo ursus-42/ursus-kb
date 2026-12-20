@@ -173,6 +173,11 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
     if (edErrors.length) { fail('Editor ohne Skriptfehler', edErrors.join(' | ')); } else { ok('Editor ohne Skriptfehler'); }
     if (errors.length) { fail('Editor ohne CSP-Fehler', errors.join(' | ')); } else { ok('Editor ohne CSP-Fehler'); }
 
+    if (process.env.KB_SHOTS) {
+      await page.setViewportSize({ width: 1200, height: 520 });
+      await page.goto(base + '/beitrag/mailpostfach-gehackt'); await page.screenshot({ path: process.env.KB_SHOTS + '/crumbs-beitrag.png' });
+      await page.goto(base + '/kategorie/e-mail'); await page.screenshot({ path: process.env.KB_SHOTS + '/crumbs-kategorie.png' });
+    }
     // Hell/Dunkel (Änderungswunsch 1)
     page.on('dialog', (d) => d.accept());
     await page.goto(base + '/');

@@ -1,4 +1,5 @@
 <?php /** @var string $q @var list<array<string,mixed>> $results */ use App\Core\View; ?>
+<?= View::partial('partials/breadcrumbs', ['path' => [], 'current' => 'Suche']) ?>
 <section class="wrap narrow page">
   <h1>Suche</h1>
   <?= View::partial('partials/search_form', ['q' => $q]) ?>

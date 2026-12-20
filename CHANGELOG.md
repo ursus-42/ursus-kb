@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2026.12.1005
+
+- Brotkrümel als eigene Leiste unter der Kopfzeile (Änderungswunsch 13): leicht grauer Hintergrund über die ganze Breite,
+  feine Linie unten, «Start» mit Haus-Symbol, aktuelle Kategorie bzw. Seite hervorgehoben, mehr Abstand zum Titel.
+  Auf Beitrags-, Kategorie-, Schlagwort- und Suchseiten.
+
 ## 2026.12.1004
 
 - Bilder bearbeiten (Änderungswunsch 9): Bild im Editor anklicken → Bildleiste mit Rahmen, Ausrichtung links/mitte/rechts,

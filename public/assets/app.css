@@ -116,9 +116,17 @@ code, pre, .mono { font-family: var(--mono); font-size: .9em; }
 mark { background: var(--warn-soft); color: inherit; padding: 0 .1em; border-radius: 3px; }
 .empty { background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
 
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .9rem; color: var(--muted); }
-.crumbs a { color: var(--muted); text-decoration: none; display: inline-flex; }
-.crumbs a:hover { color: var(--brand-2); }
+/* Brotkrümel: eigene Leiste unter der Kopfzeile (Wunsch 13) */
+.crumbbar { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .45rem; font-size: .875rem; color: var(--muted); padding-top: .6rem; padding-bottom: .6rem; }
+.crumbs a { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .35rem; border-radius: 6px; }
+.crumbs a:hover { color: var(--brand-2); background: var(--surface); }
+.crumbs .crumb-home { margin-left: -.35rem; }
+.crumbs .crumb-sep { color: var(--muted); opacity: .55; font-size: 1.05rem; line-height: 1; }
+.crumbs .is-current { color: var(--text); font-weight: 600; }
+span.is-current { padding: .1rem .35rem; }
+.crumbbar + .page { padding-top: 1.75rem; }
+@media (max-width: 640px) { .crumb-home span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 
 /* Beitrag */
 .article-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
