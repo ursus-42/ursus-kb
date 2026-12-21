@@ -389,3 +389,18 @@
     el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   });
 })();
+
+// Kategorie: Darstellung Ordner / Symbol / Bild (Änderungswunsch 14)
+(function () {
+  document.querySelectorAll('[data-look]').forEach(function (fs) {
+    function upd() {
+      var v = (fs.querySelector('input[name="look"]:checked') || {}).value;
+      fs.querySelectorAll('[data-look-part]').forEach(function (p) { p.hidden = p.getAttribute('data-look-part') !== v; });
+    }
+    fs.addEventListener('change', function (ev) {
+      if (ev.target.name === 'image' && ev.target.files.length) { fs.querySelector('input[name="look"][value="image"]').checked = true; }
+      upd();
+    });
+    upd();
+  });
+})();

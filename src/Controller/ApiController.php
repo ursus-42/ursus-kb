@@ -80,7 +80,9 @@ final class ApiController
         $c = Categories::find($id) ?? throw new HttpException(404, 'Die Kategorie gibt es nicht.');
         return [
             'id' => (int)$c['id'], 'parent_id' => $c['parent_id'] === null ? null : (int)$c['parent_id'], 'name' => $c['name'],
-            'slug' => $c['slug'], 'description' => $c['description'], 'icon' => $c['icon'], 'position' => (int)$c['position'],
+            'slug' => $c['slug'], 'description' => $c['description'], 'icon' => $c['icon'],
+            'image' => Categories::imageUrl($c) !== '' ? absolute_url('/media/' . $c['image_sha'] . '.' . $c['image_ext']) : null,
+            'position' => (int)$c['position'],
             'path' => implode(' › ', array_column(Categories::path($id), 'name')),
         ];
     }
@@ -90,7 +92,7 @@ final class ApiController
     {
         $j = $r->json();
         $d = $old !== null ? ['name' => $old['name'], 'slug' => $old['slug'], 'description' => $old['description'], 'icon' => $old['icon'],
-            'position' => $old['position'], 'parent_id' => $old['parent_id']] : [];
+            'image_id' => $old['image_id'], 'position' => $old['position'], 'parent_id' => $old['parent_id']] : [];
         foreach (['name', 'slug', 'description', 'icon'] as $k) {
             if (array_key_exists($k, $j)) {
                 $d[$k] = (string)$j[$k];
@@ -98,6 +100,21 @@ final class ApiController
         }
         if (array_key_exists('position', $j)) {
             $d['position'] = (int)$j['position'];
+        }
+        // Darstellung: «image» = Adresse aus /media (oder null), «icon» = Emoji – das eine ersetzt das andere
+        if (array_key_exists('image', $j)) {
+            $img = (string)($j['image'] ?? '');
+            if ($img === '') {
+                $d['image_id'] = null;
+            } else {
+                if (!preg_match('~([0-9a-f]{64})\.(png|jpg|gif|webp)$~', $img, $m)) {
+                    throw new ValidationError('«image» muss eine Bildadresse aus /media sein.');
+                }
+                $d['image_id'] = (int)(Db::value('SELECT id FROM media WHERE sha256 = :s', ['s' => $m[1]]) ?? throw new ValidationError('Das Bild gibt es nicht – zuerst über /media hochladen.'));
+                $d['icon'] = '';
+            }
+        } elseif (array_key_exists('icon', $j) && (string)$j['icon'] !== '') {
+            $d['image_id'] = null;
         }
         if (array_key_exists('parent', $j)) {
             $p = $j['parent'];

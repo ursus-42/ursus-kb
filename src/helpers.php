@@ -145,3 +145,13 @@ function theme_toggle(): string
         . '<span class="tm tm-sun">' . icon('sun') . '</span><span class="tm tm-moon">' . icon('moon') . '</span>'
         . '<span class="theme-label">Hell</span></button>';
 }
+
+/** Darstellung einer Kategorie: eigenes Bild, sonst Symbol (Emoji), sonst Ordner (Änderungswunsch 14). */
+function category_visual(array $c, string $class = 'cat-icon'): string
+{
+    $img = \App\Domain\Categories::imageUrl($c);
+    if ($img !== '') {
+        return '<span class="' . $class . ' has-img" aria-hidden="true"><img src="' . e($img) . '" alt="" loading="lazy"></span>';
+    }
+    return '<span class="' . $class . '" aria-hidden="true">' . ($c['icon'] !== '' ? e($c['icon']) : icon('folder')) . '</span>';
+}

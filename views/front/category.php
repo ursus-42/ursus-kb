@@ -4,7 +4,7 @@ use App\Core\View;
 ?>
 <?= View::partial('partials/breadcrumbs', ['path' => array_slice($path, 0, -1), 'current' => $category['name']]) ?>
 <section class="wrap page">
-  <h1><?= $category['icon'] !== '' ? '<span class="h-icon" aria-hidden="true">' . e($category['icon']) . '</span> ' : '' ?><?= e($category['name']) ?></h1>
+  <h1 class="cat-title"><?= $category['icon'] !== '' || !empty($category['image_sha']) ? category_visual($category, 'h-icon') . ' ' : '' ?><?= e($category['name']) ?></h1>
   <?php if ($category['description'] !== ''): ?><p class="lead"><?= e($category['description']) ?></p><?php endif ?>
 
   <?php if ($subs !== []): ?>
@@ -12,7 +12,7 @@ use App\Core\View;
   <div class="cards cards-sm">
     <?php foreach ($subs as $c): ?>
     <a class="card cat-card" href="<?= url('/kategorie/' . $c['slug']) ?>">
-      <span class="cat-icon" aria-hidden="true"><?= $c['icon'] !== '' ? e($c['icon']) : icon('folder') ?></span>
+      <?= category_visual($c) ?>
       <span class="cat-body"><span class="cat-name"><?= e($c['name']) ?></span><span class="cat-meta"><?= plural((int)($counts[(int)$c['id']] ?? 0), 'Beitrag', 'Beiträge') ?></span></span>
     </a>
     <?php endforeach ?>

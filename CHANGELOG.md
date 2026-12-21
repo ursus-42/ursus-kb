@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2026.12.1006
+
+- Kategorien mit eigenem Bild (Änderungswunsch 14): im Backend pro Kategorie «Ordnersymbol», «Symbol (Emoji)» oder
+  «Eigenes Bild» wählen – entweder oder. Das Bild (PNG, JPG, GIF, WebP) erscheint quadratisch in den Kacheln der Startseite
+  und der Unterthemen, im Kopf der Kategorieseite und in der Kategorienliste. Über die API mit `image` (Adresse aus `/media`).
+- Datenbank: neue Spalte `categories.image_id` (Migration 002, spielt das Update ein).
+
 ## 2026.12.1005
 
 - Brotkrümel als eigene Leiste unter der Kopfzeile (Änderungswunsch 13): leicht grauer Hintergrund über die ganze Breite,

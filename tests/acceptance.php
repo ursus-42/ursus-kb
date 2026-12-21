@@ -501,6 +501,15 @@ check('API: Zirkel in Kategorien abgelehnt (422)', $r['status'] === 422, $r['bod
 $r = $api->req('PUT', '/api/v1/categories/' . $cv['id'], json_encode(['name' => 'Client V20 (neu)', 'parent' => null]), $auth);
 $cv2 = json_decode($r['body'], true);
 check('API: Kategorie geändert und nach oben verschoben', $r['status'] === 200 && $cv2['name'] === 'Client V20 (neu)' && $cv2['parent_id'] === null, $r['body']);
+$imgUrl = (string)$val("SELECT CONCAT('/media/', sha256, '.', ext) FROM media ORDER BY id LIMIT 1");
+$r = $api->req('PUT', '/api/v1/categories/' . $c3['id'], json_encode(['image' => $imgUrl]), $auth);
+$c3b = json_decode($r['body'], true);
+check('API: Kategorienbild gesetzt (Wunsch 14)', $r['status'] === 200 && str_ends_with((string)($c3b['image'] ?? ''), $imgUrl) && $c3b['icon'] === '', $r['body']);
+$r = $api->req('PUT', '/api/v1/categories/' . $c3['id'], json_encode(['image' => '/media/' . str_repeat('a', 64) . '.png']), $auth);
+check('API: unbekanntes Bild abgelehnt', $r['status'] === 422);
+$r = $api->req('PUT', '/api/v1/categories/' . $c3['id'], json_encode(['icon' => '☎️']), $auth);
+$c3b = json_decode($r['body'], true);
+check('API: Symbol ersetzt das Bild', $r['status'] === 200 && $c3b['image'] === null && $c3b['icon'] === '☎️', $r['body']);
 $r = $api->req('POST', '/api/v1/categories', json_encode(['name' => '']), $auth);
 check('API: Kategorie ohne Namen abgelehnt', $r['status'] === 422);
 check('API: Kategorien im Protokoll', (int)$val("SELECT COUNT(*) FROM audit_log WHERE action IN ('category_create','category_update') AND actor = 'api:Claude'") >= 3);
@@ -658,6 +667,23 @@ check('Name und Frage übernommen', str_contains($r['body'], 'Ursus Hilfe-Center
 check('SMTP-Passwort verschlüsselt', !str_contains((string)$val("SELECT value FROM settings WHERE name='smtp_pass'"), 'smtp-geheim'));
 $admin->post('/admin/einstellungen', ['site_name' => 'Ursus Hilfe-Center', 'review_months' => '12', 'mail_transport' => 'mail', 'comments_enabled' => '1', 'comments_moderated' => '1'], '/admin/einstellungen');
 check('Leeres Passwortfeld lässt es unverändert', (string)$val("SELECT value FROM settings WHERE name='smtp_pass'") !== '');
+// Eigenes Bild für Kategorien (Änderungswunsch 14)
+$catFile = $tmp . '/kat.png';
+file_put_contents($catFile, $png);
+$mailId = (int)$val("SELECT id FROM categories WHERE slug = 'e-mail'");
+$mailCat = $q('SELECT * FROM categories WHERE id = ?', [$mailId])->fetch(PDO::FETCH_ASSOC);
+$catBase = ['id' => (string)$mailId, 'name' => $mailCat['name'], 'parent_id' => (string)($mailCat['parent_id'] ?? ''), 'description' => $mailCat['description'], 'position' => (string)$mailCat['position'], 'slug' => $mailCat['slug']];
+$admin->post('/admin/kategorien', $catBase + ['look' => 'icon', 'icon' => '📧', 'image' => new CURLFile($catFile, 'image/png', 'kat.png')], '/admin/kategorien');
+$r = $pub->get('/kategorie/e-mail');
+check('Kategorie: hochgeladenes Bild statt Symbol', (int)$val('SELECT image_id FROM categories WHERE id = ?', [$mailId]) > 0 && $val('SELECT icon FROM categories WHERE id = ?', [$mailId]) === '' && str_contains($r['body'], 'class="h-icon has-img"'));
+$r = $pub->get('/');
+check('Startseite: Kachel mit Kategorienbild', (bool)preg_match('~<span class="cat-icon has-img" aria-hidden="true"><img src="/media/[0-9a-f]{64}\.png" alt=""~', $r['body']));
+$admin->post('/admin/kategorien', $catBase + ['look' => 'image'], '/admin/kategorien');
+check('Kategorie: Bild bleibt ohne neues Hochladen', (int)$val('SELECT image_id FROM categories WHERE id = ?', [$mailId]) > 0);
+$admin->post('/admin/kategorien', $catBase + ['look' => 'icon', 'icon' => '📧'], '/admin/kategorien');
+check('Kategorie: zurück auf Symbol (entweder oder)', $val('SELECT image_id FROM categories WHERE id = ?', [$mailId]) === null && $val('SELECT icon FROM categories WHERE id = ?', [$mailId]) === '📧');
+$r = $admin->post('/admin/kategorien', $catBase + ['look' => 'icon', 'icon' => ''], '/admin/kategorien');
+check('Kategorie: Symbol gewählt, aber leer → Fehler', $val('SELECT icon FROM categories WHERE id = ?', [$mailId]) === '📧');
 // Kopfzeile mit Logo (Änderungswunsch 8)
 $logoFile = $tmp . '/logo.png';
 file_put_contents($logoFile, $png);

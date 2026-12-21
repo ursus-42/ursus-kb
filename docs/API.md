@@ -17,9 +17,9 @@ Für Programme wie Claude: Beiträge als **Entwurf** anlegen und ändern, Bilder
 | Methode | Pfad | Zweck |
 | --- | --- | --- |
 | GET | `/status` | Verbindung testen: `{ok, version, site, token}` |
-| GET | `/categories` | Alle Kategorien mit `id`, `parent_id`, `name`, `slug`, `path` («E-Mail › Outlook») |
+| GET | `/categories` | Alle Kategorien mit `id`, `parent_id`, `name`, `slug`, `icon`, `image` (Adresse oder `null`), `path` («E-Mail › Outlook») |
 | POST | `/categories` | Kategorie anlegen (201): `{"name": "Client V20", "parent": "3cx-telefonie", "description": "…", "icon": "📞", "position": 2}` – `parent` als ID oder Slug, leer/`null` = oberste Ebene |
-| PUT | `/categories/{id}` | Kategorie ändern (nur die mitgeschickten Felder); Zirkel → 422 |
+| PUT | `/categories/{id}` | Kategorie ändern (nur die mitgeschickten Felder); Zirkel → 422. Darstellung: `"image": "/media/<sha256>.png"` (zuerst über `/media` hochladen; `null` entfernt) oder `"icon": "📞"` – das eine ersetzt das andere |
 | GET | `/redirects` | Weiterleitungen mit `source`, `target`, `hits` |
 | POST | `/redirects` | Weiterleitung anlegen: `{"source": "/content/4/89/de/alt.html", "target": "/beitrag/neu"}` oder mehrere `{"items": [{…}, …]}` (höchstens 500, alles oder nichts) → `{ok, added}` (201). Bei vollständigen Adressen zählt nur der Pfad. |
 | GET | `/articles?q=&status=` | Beiträge (Übersicht), optional Suche und Status `draft`/`published`/`archived` |

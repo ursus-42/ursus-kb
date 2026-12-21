@@ -23,7 +23,7 @@ use App\Domain\Categories;
   <div class="cards">
     <?php foreach ($categories as $c): $subs = Categories::children((int)$c['id']); ?>
     <a class="card cat-card" href="<?= url('/kategorie/' . $c['slug']) ?>">
-      <span class="cat-icon" aria-hidden="true"><?= $c['icon'] !== '' ? e($c['icon']) : icon('folder') ?></span>
+      <?= category_visual($c) ?>
       <span class="cat-body">
         <span class="cat-name"><?= e($c['name']) ?></span>
         <?php if ($c['description'] !== ''): ?><span class="cat-desc"><?= e($c['description']) ?></span><?php endif ?>

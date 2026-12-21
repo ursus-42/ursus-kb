@@ -16,7 +16,7 @@ final class Categories
     public static function all(): array
     {
         if (self::$all === null) {
-            self::$all = Db::all('SELECT * FROM categories ORDER BY position, name');
+            self::$all = Db::all('SELECT c.*, m.sha256 AS image_sha, m.ext AS image_ext FROM categories c LEFT JOIN media m ON m.id = c.image_id ORDER BY c.position, c.name');
         }
         return self::$all;
     }
@@ -139,19 +139,47 @@ final class Categories
             'slug' => $slug,
             'description' => mb_substr(trim((string)($d['description'] ?? '')), 0, 500),
             'icon' => mb_substr(trim((string)($d['icon'] ?? '')), 0, 8),
+            'image_id' => isset($d['image_id']) && (int)$d['image_id'] > 0 ? (int)$d['image_id'] : null,
             'position' => (int)($d['position'] ?? 0),
         ];
+        // Darstellung: entweder Symbol oder Bild (Änderungswunsch 14)
+        $look = (string)($d['look'] ?? '');
+        if ($look === 'none') {
+            $row['icon'] = '';
+            $row['image_id'] = null;
+        } elseif ($look === 'icon') {
+            $row['image_id'] = null;
+            if ($row['icon'] === '') {
+                throw new ValidationError('Bitte ein Symbol (Emoji) eingeben oder eine andere Darstellung wählen.');
+            }
+        } elseif ($look === 'image') {
+            $row['icon'] = '';
+            if ($row['image_id'] === null) {
+                throw new ValidationError('Bitte ein Bild hochladen oder eine andere Darstellung wählen.');
+            }
+        } elseif ($row['image_id'] !== null) {
+            $row['icon'] = '';
+        }
+        if ($row['image_id'] !== null && Db::value('SELECT id FROM media WHERE id = :m', ['m' => $row['image_id']]) === null) {
+            throw new ValidationError('Das Bild gibt es nicht.');
+        }
         if ($id === null) {
             $row['created_at'] = Db::now();
             $id = Db::insert('categories', $row);
             Audit::log('category_create', 'category:' . $id, $name);
         } else {
             $row['id'] = $id;
-            Db::run('UPDATE categories SET parent_id = :parent_id, name = :name, slug = :slug, description = :description, icon = :icon, position = :position WHERE id = :id', $row);
+            Db::run('UPDATE categories SET parent_id = :parent_id, name = :name, slug = :slug, description = :description, icon = :icon, image_id = :image_id, position = :position WHERE id = :id', $row);
             Audit::log('category_update', 'category:' . $id, $name);
         }
         self::flush();
         return $id;
+    }
+
+    /** Adresse des Kategorienbilds oder '' */
+    public static function imageUrl(array $c): string
+    {
+        return !empty($c['image_sha']) ? url('/media/' . $c['image_sha'] . '.' . $c['image_ext']) : '';
     }
 
     public static function delete(int $id): void

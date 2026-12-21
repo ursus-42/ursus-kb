@@ -266,7 +266,14 @@ final class AdminController
     {
         Auth::requireStaff();
         $id = (int)$r->input('id') ?: null;
-        Categories::save($id, $_POST);
+        $d = $_POST;
+        $old = $id !== null ? Categories::find($id) : null;
+        $d['image_id'] = $old['image_id'] ?? null;
+        if (!empty($_FILES['image']['name'])) {
+            $d['image_id'] = (int)Media::storeUpload($_FILES['image'])['id'];
+            $d['look'] = 'image';
+        }
+        Categories::save($id, $d);
         Session::flash('ok', $id ? 'Kategorie gespeichert.' : 'Kategorie angelegt.');
         throw new Redirect('/admin/kategorien');
     }

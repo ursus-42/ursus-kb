@@ -8,7 +8,7 @@
       <tbody>
       <?php foreach ($flat as $c): ?>
         <tr>
-          <td class="tree d<?= min(5, (int)$c['depth']) ?>"><?= $c['icon'] !== '' ? e($c['icon']) . ' ' : icon('folder') ?><a href="<?= url('/kategorie/' . $c['slug']) ?>" target="_blank" rel="noopener"><?= e($c['name']) ?></a></td>
+          <td class="tree d<?= min(5, (int)$c['depth']) ?>"><?= category_visual($c, 'tree-icon') ?><a href="<?= url('/kategorie/' . $c['slug']) ?>" target="_blank" rel="noopener"><?= e($c['name']) ?></a></td>
           <td class="num"><a href="<?= url('/admin/beitraege', ['kategorie' => $c['id']]) ?>"><?= (int)($direct[$c['id']] ?? 0) ?></a></td>
           <td><?= (int)$c['position'] ?></td>
           <td class="row-actions">
@@ -24,7 +24,7 @@
   </section>
   <section class="card form" id="formular">
     <h2><?= $e ? 'Kategorie bearbeiten' : 'Neue Kategorie' ?></h2>
-    <form method="post" action="<?= url('/admin/kategorien') ?>">
+    <form method="post" action="<?= url('/admin/kategorien') ?>" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int)($e['id'] ?? 0) ?>">
       <label for="c-name">Name<span class="req">*</span></label>
@@ -38,10 +38,27 @@
       </select>
       <label for="c-desc">Beschreibung</label>
       <textarea id="c-desc" name="description" rows="2" maxlength="500"><?= e($e['description'] ?? old('description')) ?></textarea>
-      <div class="row2">
-        <div><label for="c-icon">Symbol <span class="muted small">(Emoji, optional)</span></label><input id="c-icon" name="icon" maxlength="8" value="<?= e($e['icon'] ?? '') ?>" placeholder="z. B. 📧"></div>
-        <div><label for="c-pos">Reihenfolge</label><input id="c-pos" name="position" type="number" value="<?= (int)($e['position'] ?? 0) ?>"></div>
-      </div>
+      <?php
+      $imgUrl = $e ? \App\Domain\Categories::imageUrl($e) : '';
+      $look = $imgUrl !== '' ? 'image' : (($e['icon'] ?? '') !== '' ? 'icon' : 'none');
+      ?>
+      <fieldset class="look" data-look>
+        <legend>Darstellung</legend>
+        <label class="radio"><input type="radio" name="look" value="none"<?= $look === 'none' ? ' checked' : '' ?>> <?= icon('folder') ?> Ordnersymbol</label>
+        <label class="radio"><input type="radio" name="look" value="icon"<?= $look === 'icon' ? ' checked' : '' ?>> Symbol (Emoji)</label>
+        <label class="radio"><input type="radio" name="look" value="image"<?= $look === 'image' ? ' checked' : '' ?>> Eigenes Bild</label>
+        <div class="look-icon" data-look-part="icon">
+          <label for="c-icon">Symbol</label>
+          <input id="c-icon" name="icon" maxlength="8" value="<?= e($e['icon'] ?? '') ?>" placeholder="z. B. 📧">
+        </div>
+        <div class="look-image" data-look-part="image">
+          <?php if ($imgUrl !== ''): ?><img class="look-preview" src="<?= e($imgUrl) ?>" alt="Aktuelles Bild"><?php endif ?>
+          <label for="c-image"><?= $imgUrl !== '' ? 'Anderes Bild hochladen' : 'Bild hochladen' ?> <span class="muted small">(PNG, JPG, GIF oder WebP, wird quadratisch angezeigt)</span></label>
+          <input id="c-image" name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        </div>
+      </fieldset>
+      <label for="c-pos">Reihenfolge</label>
+      <input id="c-pos" name="position" type="number" value="<?= (int)($e['position'] ?? 0) ?>">
       <label for="c-slug">Adresse</label>
       <div class="input-prefix"><span>/kategorie/</span><input id="c-slug" name="slug" value="<?= e($e['slug'] ?? '') ?>" placeholder="aus dem Namen"></div>
       <button class="btn btn-primary" type="submit"><?= $e ? 'Speichern' : 'Anlegen' ?></button>
