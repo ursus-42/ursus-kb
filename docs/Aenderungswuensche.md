@@ -4,6 +4,7 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 16 | 21.12.2026 | **draw.io-Zeichnungen:** im Editor Diagramme mit draw.io zeichnen und später wieder bearbeiten. Vorschlag: Menü «Einfügen → Zeichnung» öffnet den draw.io-Editor in einem Fenster (Einbettung über `embed.diagrams.net`, Daten bleiben im Browser, oder optional eine selbst gehostete draw.io-Adresse in den Einstellungen); gespeichert wird ein PNG mit eingebetteter Zeichnung (draw.io «xmlpng») in `/media` – im Frontend ein normales Bild, kein SVG, kein zusätzliches Skript; Klick auf das Bild im Editor → «Zeichnung bearbeiten» öffnet sie wieder. Zu entscheiden: externer Dienst diagrams.net (CSP `frame-src`) oder selbst gehostet (Paket wird sonst sehr gross). | aufgenommen |
 | 15 | 21.12.2026 | **Codeblock wie Kommandozeile:** Codeblöcke sehen aus wie ein Terminal-Fenster (dunkler Hintergrund, Kopfzeile mit Sprache, z. B. «PowerShell», «Eingabeaufforderung», «Bash»), mit Syntax-Hervorhebung, Zeilennummern und Einzug. Vorschlag: Sprache in Markdown wie heute (```powershell), Hervorhebung mit highlight.js (vendored, BSD-3) im Frontend und im Editor (TipTap CodeBlockLowlight wie in Manuals); im Editor Sprachwahl am Codeblock, Tab/Shift+Tab rückt ein/aus; im Frontend Knopf «Kopieren» (kopiert ohne Zeilennummern), lange Zeilen scrollen waagrecht; im dunklen und hellen Design gleich (Terminal immer dunkel). | aufgenommen |
 
 ## Erledigt
