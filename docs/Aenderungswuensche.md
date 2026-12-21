@@ -4,6 +4,7 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 15 | 21.12.2026 | **Codeblock wie Kommandozeile:** Codeblöcke sehen aus wie ein Terminal-Fenster (dunkler Hintergrund, Kopfzeile mit Sprache, z. B. «PowerShell», «Eingabeaufforderung», «Bash»), mit Syntax-Hervorhebung, Zeilennummern und Einzug. Vorschlag: Sprache in Markdown wie heute (```powershell), Hervorhebung mit highlight.js (vendored, BSD-3) im Frontend und im Editor (TipTap CodeBlockLowlight wie in Manuals); im Editor Sprachwahl am Codeblock, Tab/Shift+Tab rückt ein/aus; im Frontend Knopf «Kopieren» (kopiert ohne Zeilennummern), lange Zeilen scrollen waagrecht; im dunklen und hellen Design gleich (Terminal immer dunkel). | aufgenommen |
 
 ## Erledigt
 
