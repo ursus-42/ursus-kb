@@ -500,3 +500,30 @@ details.bulk summary { cursor: pointer; color: var(--brand-2); }
 .drawio-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(10, 15, 22, .55); display: grid; place-items: center; }
 .drawio-modal iframe { width: min(1500px, 96vw); height: 92vh; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
 .img-drawio { max-width: 100%; height: auto; }
+
+/* Versionen ansehen/vergleichen (Änderungswunsch 19) */
+.head-actions form { display: inline; }
+.rev-title { margin-top: 0; }
+.rev-meta del, .rev-meta ins { text-decoration: none; padding: 0 .2rem; border-radius: 3px; }
+.diff { font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; font-size: .85rem; border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }
+.diff-line { display: flex; white-space: pre-wrap; word-break: break-word; min-height: 1.4em; }
+.diff-op { flex: 0 0 1.6rem; text-align: center; color: var(--muted); user-select: none; }
+.diff-text { flex: 1; padding-right: .5rem; }
+.diff-add { background: #e6f4ea; color: #14532d; }
+.diff-del { background: #fde8e8; color: #7f1d1d; }
+.diff-del .diff-text { text-decoration: line-through; text-decoration-color: rgba(127, 29, 29, .4); }
+.diff-key { display: inline-block; padding: 0 .4rem; border-radius: 3px; margin-left: .3rem; }
+[data-theme="dark"] .diff-add { background: #12351f; color: #bbf7d0; }
+[data-theme="dark"] .diff-del { background: #3b1414; color: #fecaca; }
+.nowrap { white-space: nowrap; }
+
+/* Kategorienwahl mit Filter (Änderungswunsch 20) */
+.catpick-filter { width: 100%; margin: .25rem 0 .5rem; }
+.catpick[data-catpick] { max-height: 22rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: .35rem .5rem; }
+.catpick label[hidden], .catpick label.is-folded { display: none; }
+.catpick.is-filtered label.is-folded:not([hidden]) { display: flex; }
+.catpick label.is-hit .catpick-name { font-weight: 600; }
+.catpick-fold { background: none; border: 0; padding: 0 .25rem 0 0; cursor: pointer; color: var(--muted); font-size: .9rem; line-height: 1; }
+.catpick-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .25rem; }
+.catpick-chip { font-size: .8rem; }
+.catpick-chip button { background: none; border: 0; cursor: pointer; padding: 0 0 0 .3rem; color: var(--muted); font-size: 1rem; line-height: 1; }

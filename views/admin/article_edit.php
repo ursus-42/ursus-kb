@@ -45,10 +45,15 @@ $published = !$isNew && $a['status'] === 'published';
       <div class="card form">
         <h2>Kategorien<span class="req">*</span></h2>
         <p class="small muted">Ein Beitrag kann in mehreren Kategorien stehen.</p>
-        <div class="catpick">
+        <?php if (count($cats) > 8): ?>
+        <div class="catpick-chips" data-catchips aria-live="polite"></div>
+        <input type="search" class="catpick-filter" data-catfilter placeholder="Kategorie filtern …" aria-label="Kategorien filtern" autocomplete="off">
+        <?php endif ?>
+        <div class="catpick" data-catpick>
           <?php foreach ($cats as $c): ?>
-            <label class="check d<?= min(5, (int)$c['depth']) ?>"><input type="checkbox" name="categories[]" value="<?= (int)$c['id'] ?>"<?= in_array((int)$c['id'], $w['categories'], true) ? ' checked' : '' ?>> <?= e($c['name']) ?></label>
+            <label class="check d<?= min(5, (int)$c['depth']) ?>" data-depth="<?= (int)$c['depth'] ?>"><input type="checkbox" name="categories[]" value="<?= (int)$c['id'] ?>"<?= in_array((int)$c['id'], $w['categories'], true) ? ' checked' : '' ?>> <span class="catpick-name"><?= e($c['name']) ?></span></label>
           <?php endforeach ?>
+          <p class="small muted catpick-none" hidden>Keine Kategorie gefunden.</p>
           <?php if ($cats === []): ?><p class="small">Noch keine Kategorien – <a href="<?= url('/admin/kategorien') ?>">anlegen</a>.</p><?php endif ?>
         </div>
       </div>
@@ -97,8 +102,9 @@ $published = !$isNew && $a['status'] === 'published';
     <p><?= icon('eye') ?> <?= fmt_number((int)$a['views']) ?> Aufrufe gesamt, <?= fmt_number(array_sum($views)) ?> in den letzten 30 Tagen.</p>
     <?php if ($revisions !== []): ?>
     <table class="table small">
-      <thead><tr><th>Version</th><th>Veröffentlicht</th><th>Von</th><th>Quelle</th></tr></thead>
-      <tbody><?php foreach ($revisions as $i => $rv): ?><tr><td class="mono"><?= e(\App\Domain\Articles::versionLabel($revisionCount - $i, $rv['created_at'])) ?></td><td><?= fmt_date($rv['created_at'], true) ?></td><td><?= e($rv['name'] ?? '–') ?></td><td><?= $rv['source'] === 'api' ? 'API (KI)' : 'Backend' ?></td></tr><?php endforeach ?></tbody>
+      <thead><tr><th>Version</th><th>Veröffentlicht</th><th>Von</th><th>Quelle</th><th></th></tr></thead>
+      <tbody><?php foreach ($revisions as $i => $rv): ?><tr><td class="mono"><?= e($rv['label']) ?><?= $i === 0 ? ' <span class="muted">(aktuell)</span>' : '' ?></td><td><?= fmt_date($rv['created_at'], true) ?></td><td><?= e($rv['name'] ?? '–') ?></td><td><?= $rv['source'] === 'api' ? 'API (KI)' : 'Backend' ?></td>
+        <td class="nowrap"><a href="<?= url('/admin/beitraege/' . $a['id'] . '/versionen/' . $rv['id']) ?>">Ansehen</a> · <a href="<?= url('/admin/beitraege/' . $a['id'] . '/versionen/' . $rv['id'] . '?vergleich=1') ?>">Vergleichen</a></td></tr><?php endforeach ?></tbody>
     </table>
     <?php endif ?>
   </section>

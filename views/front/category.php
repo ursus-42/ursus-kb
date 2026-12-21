@@ -8,7 +8,7 @@ use App\Core\View;
   <?php if ($category['description'] !== ''): ?><p class="lead"><?= e($category['description']) ?></p><?php endif ?>
 
   <?php if ($subs !== []): ?>
-  <h2 class="section-title">Unterthemen</h2>
+  <h2 class="section-title">Themen</h2>
   <div class="cards cards-sm">
     <?php foreach ($subs as $c): ?>
     <a class="card cat-card" href="<?= url('/kategorie/' . $c['slug']) ?>">

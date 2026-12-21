@@ -16,7 +16,6 @@ $a = $article;
     <div class="article-main">
       <header class="article-head">
         <h1><?= e($a['title']) ?></h1>
-        <?php if ($a['summary'] !== ''): ?><p class="lead"><?= e($a['summary']) ?></p><?php endif ?>
         <p class="article-meta">
           <span><?= icon('clock') ?> Aktualisiert am <?= fmt_date($a['updated_at']) ?></span>
           <?php if (!empty($version)): ?><span class="article-version" title="Version <?= e($version['label']) ?>: <?= (int)$version['n'] ?>. Fassung, veröffentlicht <?= e(fmt_date($version['at'])) ?>"><?= icon('doc') ?> Version <?= e($version['label']) ?></span><?php endif ?>

@@ -13,6 +13,7 @@ use App\Core\Session;
 use App\Core\ValidationError;
 use App\Core\View;
 use App\Domain\Articles;
+use App\Domain\Diff;
 use App\Domain\Categories;
 use App\Domain\Comments;
 use App\Domain\Markdown;
@@ -34,6 +35,8 @@ final class AdminController
         $r->get('/admin/beitraege/{id}', [self::class, 'editArticle']);
         $r->post('/admin/beitraege/{id}', [self::class, 'saveArticle']);
         $r->post('/admin/beitraege/{id}/aktion', [self::class, 'articleAction']);
+        $r->get('/admin/beitraege/{id}/versionen/{rev}', [self::class, 'showRevision']);
+        $r->post('/admin/beitraege/{id}/versionen/{rev}/wiederherstellen', [self::class, 'restoreRevision']);
         $r->post('/admin/vorschau', [self::class, 'preview']);
         $r->get('/admin/kategorien', [self::class, 'categories']);
         $r->post('/admin/kategorien', [self::class, 'saveCategory']);
@@ -147,8 +150,7 @@ final class AdminController
         View::show('admin/article_edit', [
             'title' => 'Beitrag bearbeiten', 'article' => $a, 'w' => $w, 'warnings' => Markdown::$warnings,
             'cats' => Categories::flat(), 'snippets' => Snippets::all(), 'previewHtml' => $html,
-            'revisions' => Db::all('SELECT r.id, r.created_at, r.source, u.name FROM article_revisions r LEFT JOIN users u ON u.id = r.published_by WHERE r.article_id = :a ORDER BY r.id DESC LIMIT 20', ['a' => $a['id']]),
-            'revisionCount' => (int)Db::value('SELECT COUNT(*) FROM article_revisions WHERE article_id = :a', ['a' => $a['id']]),
+            'revisions' => Articles::revisions((int)$a['id']),
             'views' => Views::lastDays((int)$a['id']),
             'nextReview' => Articles::nextReview($a),
             'draftBy' => $a['draft_by'] ? (string)Db::value('SELECT name FROM users WHERE id = :u', ['u' => $a['draft_by']]) : '',
@@ -207,6 +209,31 @@ final class AdminController
             Session::flash('ok', 'Nichts zu veröffentlichen.');
         }
         throw new Redirect($back);
+    }
+
+    /** Alte Version ansehen bzw. mit der aktuellen Fassung vergleichen (Änderungswunsch 19). */
+    public static function showRevision(Request $r): void
+    {
+        Auth::requireStaff();
+        $a = Articles::find((int)$r->params['id']) ?? throw new HttpException(404, 'Den Beitrag gibt es nicht.');
+        $rev = Articles::revision((int)$a['id'], (int)$r->params['rev']) ?? throw new HttpException(404, 'Diese Version gibt es nicht.');
+        $w = Articles::working($a);
+        $compare = $r->query('vergleich') === '1';
+        View::show('admin/article_revision', [
+            'title' => 'Version ' . $rev['label'], 'article' => $a, 'rev' => $rev, 'w' => $w, 'compare' => $compare,
+            'html' => $compare ? '' : Markdown::toHtml((string)$rev['body'], true),
+            'diff' => $compare ? Diff::lines((string)$rev['body'], (string)$w['body']) : [],
+            'latest' => Articles::version((int)$a['id']),
+        ], 'admin/layout');
+    }
+
+    public static function restoreRevision(Request $r): void
+    {
+        $u = Auth::requireStaff();
+        $id = (int)$r->params['id'];
+        Articles::restoreRevision($id, (int)$r->params['rev'], (int)$u['id']);
+        Session::flash('ok', 'Alte Version als Entwurf übernommen – prüfen und veröffentlichen.');
+        throw new Redirect('/admin/beitraege/' . $id);
     }
 
     public static function articleAction(Request $r): void

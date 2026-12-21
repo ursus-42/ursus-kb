@@ -181,6 +181,40 @@ final class Articles
         return ['n' => (int)$r['n'], 'label' => self::versionLabel((int)$r['n'], (string)$r['at']), 'at' => (string)$r['at']];
     }
 
+    /** Alle Versionen, neueste zuerst, mit laufender Nummer n und Label «JJMM-N». @return list<array> */
+    public static function revisions(int $id): array
+    {
+        $rows = Db::all('SELECT r.id, r.title, r.created_at, r.source, u.name FROM article_revisions r LEFT JOIN users u ON u.id = r.published_by
+            WHERE r.article_id = :a ORDER BY r.id', ['a' => $id]);
+        foreach ($rows as $i => &$r) {
+            $r['n'] = $i + 1;
+            $r['label'] = self::versionLabel($i + 1, (string)$r['created_at']);
+        }
+        unset($r);
+        return array_reverse($rows);
+    }
+
+    /** Eine Version mit Inhalt, Nummer und Label. */
+    public static function revision(int $id, int $revId): ?array
+    {
+        $r = Db::one('SELECT r.*, u.name FROM article_revisions r LEFT JOIN users u ON u.id = r.published_by WHERE r.id = :r AND r.article_id = :a',
+            ['r' => $revId, 'a' => $id]);
+        if ($r === null) {
+            return null;
+        }
+        $r['n'] = (int)Db::value('SELECT COUNT(*) FROM article_revisions WHERE article_id = :a AND id <= :r', ['a' => $id, 'r' => $revId]);
+        $r['label'] = self::versionLabel($r['n'], (string)$r['created_at']);
+        return $r;
+    }
+
+    /** Alte Version als Entwurf übernehmen (Änderungswunsch 19); Kategorien, Schlagworte und Adresse bleiben. */
+    public static function restoreRevision(int $id, int $revId, ?int $userId): void
+    {
+        $r = self::revision($id, $revId) ?? throw new ValidationError('Diese Version gibt es nicht.');
+        self::saveDraft($id, ['title' => $r['title'], 'summary' => $r['summary'], 'body' => $r['body'], 'ai_revised' => (bool)$r['ai_revised']], 'ui', $userId);
+        Audit::log('article_revision_restore', 'article:' . $id, 'Version ' . $r['label'] . ' als Entwurf');
+    }
+
     /** Entwurf veröffentlichen (Freigabe). */
     public static function publish(int $id, ?int $userId): void
     {

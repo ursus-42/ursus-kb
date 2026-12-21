@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2026.12.1008
+
+- Kurzbeschreibung nur noch in Übersichten (Kategorie, Startseite, Suche, Schlagwort) und als Beschreibung für Suchmaschinen,
+  nicht mehr oben im Beitrag (Änderungswunsch 17) – behebt die doppelt angezeigte Einleitung (Fehler B1).
+- «Themen» statt «Unterthemen» auf den Kacheln und der Kategorieseite (Wunsch 18).
+- Alte Versionen eines Beitrags im Backend ansehen, mit der aktuellen Fassung vergleichen (entfernt/hinzugefügt farbig) und
+  als Entwurf wiederherstellen (Wunsch 19). Kategorien, Schlagworte und Adresse bleiben; protokolliert.
+- Kategorienwahl im Beitrag mit Filter, gewählten Kategorien als Chips (mit ×), fester Höhe und zuklappbaren
+  Hauptkategorien; Enter wählt den ersten Treffer (Wunsch 20).
+
 ## 2026.12.1007
 
 - Codeblock wie Kommandozeile (Änderungswunsch 15): Codeblöcke erscheinen als dunkles Terminal-Fenster mit Kopfzeile

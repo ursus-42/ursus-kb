@@ -20,12 +20,13 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
   (`Markdown::terminals`, Beschriftung/Zeilennummern nur in Attributen), Farben im Frontend über `highlight.bundle.js` (KbCode, lädt `app.js`).
 - draw.io (Wunsch 16): `embed.diagrams.net` im Fenster (`admin.js` `openDrawio`, Herkunft prüfen), PNG mit Zeichnung (xmlpng) in `/media`,
   Markdown `{.drawio}`; CSP `frame-src` nur unter `/admin`, Besucher laden draw.io nie.
+- Kurzbeschreibung (`summary`) nur in Übersichten und `<meta description>`, nie oben im Beitrag (Wunsch 17, Fehler B1).
 - Design Hell/Dunkel: Standard hell (Vorgabe Urs), dunkel nur gewählt – `theme.js` (synchron im `<head>`, `localStorage kb-theme`
   = `dark`) + `theme_toggle()`; dunkle Farben in `app.css` nur unter `[data-theme="dark"]`, kein `prefers-color-scheme`.
 - **Inhalt = Markdown**, Ausgabe nur über `Domain\Markdown::toHtml` (Parsedown im Safe-Mode; Hinweiskästen, Bausteine
   `{{include:key}}` max. 3 Ebenen, Inhaltsverzeichnis). Nie HTML aus Eingaben ausgeben, `e()` für jede Ausgabe.
 - **Entwurf → Veröffentlichen:** Änderungen an veröffentlichten Beiträgen liegen in `articles.draft_json`, bis jemand im Backend
-  veröffentlicht (`Articles::publish` schreibt `article_revisions`). Die API (`Controller\ApiController`) schreibt **nur Entwürfe**
+  veröffentlicht (`Articles::publish` schreibt `article_revisions`; ansehen/vergleichen/wiederherstellen als Entwurf: `Articles::revisions/restoreRevision`, `Domain\Diff`). Die API (`Controller\ApiController`) schreibt **nur Entwürfe**
   und setzt `ai_revised = 1` → Vermerk `ai_note` «(Mit KI überarbeitet)» klein unter dem Beitrag (Regel von Urs: bei jedem
   Eintrag, den Claude anlegt oder bearbeitet).
 - **Strenge CSP** (`script-src 'self'; style-src 'self'`): keine Inline-Skripte oder `style=`-Attribute in Views; Klassen bzw.
@@ -55,4 +56,4 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 php tests/acceptance.php     # MySQL/MariaDB nötig (Standard: Benutzer kb/kbtest, Root ohne Passwort zum Anlegen von kb_test)
 ```
 
-Erwartet: alle Prüfungen grün (aktuell 220, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.
+Erwartet: alle Prüfungen grün (aktuell 234, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.

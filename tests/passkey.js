@@ -49,6 +49,23 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
     await page.goto(base + '/admin/beitraege/neu');
     await page.waitForSelector('.mde-visual .ProseMirror', { timeout: 10000 });
     ok('Editor startet in der Ansicht «Normal»');
+    // Kategorienwahl mit Filter (Änderungswunsch 20)
+    try {
+      await page.fill('[data-catfilter]', 'WIN');
+      const vis = await page.$$eval('.catpick label[data-depth]', (ls) => ls.filter((l) => l.offsetParent !== null).map((l) => l.querySelector('.catpick-name').textContent.trim()));
+      if (process.env.KB_SHOTS) { await page.setViewportSize({ width: 1300, height: 1000 }); await page.locator('.catpick').locator('xpath=..').screenshot({ path: process.env.KB_SHOTS + '/katfilter.png' }); }
+      await page.keyboard.press('Enter');
+      const chip = await page.textContent('[data-catchips]');
+      const checked = await page.isChecked('.catpick label.is-hit input');
+      await page.fill('[data-catfilter]', 'zzz');
+      const none = await page.isVisible('.catpick-none');
+      await page.fill('[data-catfilter]', '');
+      await page.click('[data-catchips] button');
+      const chips2 = await page.locator('[data-catchips] .chip').count();
+      const okVis = vis.length === 3 && vis[0] === 'Betriebssysteme' && vis.includes('Windows 10') && vis.includes('Windows 11');
+      if (okVis && checked && chip.includes('Betriebssysteme › Windows 10') && none && chips2 === 0) { ok('Kategorien filtern, Treffer mit Oberkategorie, Chip mit ×'); }
+      else { fail('Kategorien filtern', JSON.stringify({ vis, chip, checked, none, chips2 })); }
+    } catch (e) { fail('Kategorien filtern', String(e).split('\n')[0]); }
     await page.click('.mde-visual .ProseMirror');
     await page.keyboard.type('Hallo ');
     await page.click('.md-toolbar button[data-md="bold"]');
@@ -196,6 +213,13 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
       }
       await page.click('.mde-tabs [data-mode="normal"]');
     } catch (e) { fail('Codeblock wie Kommandozeile', String(e).split('\n').slice(0, 3).join(' / ')); }
+    if (process.env.KB_SHOTS) {
+      await page.goto(base + '/admin/beitraege');
+      await page.click('a:has-text("Mailpostfach gehackt")');
+      await page.click('a:has-text("Vergleichen") >> nth=-1');
+      await page.screenshot({ path: process.env.KB_SHOTS + '/vergleich.png', fullPage: true });
+      await page.goBack();
+    }
     // draw.io (Änderungswunsch 16): nachgebildeter Editor unter embed.diagrams.net
     try {
       await page.route('https://embed.diagrams.net/**', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>

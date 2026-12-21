@@ -484,3 +484,83 @@
     upd();
   });
 })();
+
+/* Kategorienwahl: Filter, gewählte als Chips, Hauptkategorien zuklappbar (Änderungswunsch 20) */
+(function () {
+  var box = document.querySelector('[data-catpick]');
+  var input = document.querySelector('[data-catfilter]');
+  var chips = document.querySelector('[data-catchips]');
+  if (!box || !input) { return; }
+  var rows = Array.prototype.slice.call(box.querySelectorAll('label[data-depth]'));
+  var none = box.querySelector('.catpick-none');
+  var fold = function (t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+  // Eltern bestimmen (Liste ist in Baumreihenfolge)
+  var stack = [];
+  rows.forEach(function (row) {
+    var d = +row.getAttribute('data-depth');
+    stack.length = d;
+    row._parents = stack.slice();
+    row._name = row.querySelector('.catpick-name').textContent;
+    row._children = [];
+    if (d > 0 && stack[d - 1]) { stack[d - 1]._children.push(row); }
+    stack[d] = row;
+  });
+  var descendants = function (row) {
+    var out = [];
+    row._children.forEach(function (c) { out.push(c); out = out.concat(descendants(c)); });
+    return out;
+  };
+  // Zuklappen für Hauptkategorien mit Unterkategorien
+  rows.forEach(function (row) {
+    if (row._children.length === 0 || +row.getAttribute('data-depth') !== 0) { return; }
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'catpick-fold'; b.setAttribute('aria-expanded', 'true');
+    b.setAttribute('aria-label', row._name + ' auf- oder zuklappen'); b.textContent = '▾';
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      var open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.textContent = open ? '▾' : '▸';
+      descendants(row).forEach(function (c) { c.classList.toggle('is-folded', !open); });
+    });
+    row.insertBefore(b, row.firstChild);
+  });
+  var apply = function () {
+    var q = fold(input.value.trim());
+    var shown = 0;
+    rows.forEach(function (row) { row.classList.remove('is-hit'); row.hidden = q !== ''; });
+    rows.forEach(function (row) {
+      if (q === '' ) { shown++; return; }
+      if (fold(row._name).indexOf(q) === -1) { return; }
+      row.hidden = false; row.classList.add('is-hit'); shown++;
+      row._parents.forEach(function (p) { if (p) { p.hidden = false; } });
+    });
+    box.classList.toggle('is-filtered', q !== '');
+    if (none) { none.hidden = shown > 0; }
+  };
+  var renderChips = function () {
+    if (!chips) { return; }
+    chips.textContent = '';
+    rows.forEach(function (row) {
+      var cb = row.querySelector('input');
+      if (!cb.checked) { return; }
+      var c = document.createElement('span'); c.className = 'chip catpick-chip';
+      var path = row._parents.filter(Boolean).map(function (p) { return p._name; }).concat([row._name]).join(' › ');
+      c.appendChild(document.createTextNode(path));
+      var x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+      x.setAttribute('aria-label', row._name + ' entfernen');
+      x.addEventListener('click', function () { cb.checked = false; renderChips(); });
+      c.appendChild(x); chips.appendChild(c);
+    });
+  };
+  input.addEventListener('input', apply);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { // Enter wählt den einzigen bzw. ersten Treffer, statt das Formular zu senden
+      e.preventDefault();
+      var hit = box.querySelector('label.is-hit input');
+      if (hit) { hit.checked = !hit.checked; renderChips(); }
+    }
+    if (e.key === 'Escape') { input.value = ''; apply(); }
+  });
+  box.addEventListener('change', renderChips);
+  renderChips();
+})();

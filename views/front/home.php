@@ -27,7 +27,7 @@ use App\Domain\Categories;
       <span class="cat-body">
         <span class="cat-name"><?= e($c['name']) ?></span>
         <?php if ($c['description'] !== ''): ?><span class="cat-desc"><?= e($c['description']) ?></span><?php endif ?>
-        <span class="cat-meta"><?= plural((int)($counts[(int)$c['id']] ?? 0), 'Beitrag', 'Beiträge') ?><?= $subs !== [] ? ' · ' . plural(count($subs), 'Unterthema', 'Unterthemen') : '' ?></span>
+        <span class="cat-meta"><?= plural((int)($counts[(int)$c['id']] ?? 0), 'Beitrag', 'Beiträge') ?><?= $subs !== [] ? ' · ' . plural(count($subs), 'Thema', 'Themen') : '' ?></span>
       </span>
     </a>
     <?php endforeach ?>

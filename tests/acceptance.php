@@ -398,7 +398,33 @@ check('Brotkrümel: aktuelle Kategorie hervorgehoben', (bool)preg_match('~<span 
 $r = $pub->get('/suche?q=Passwort');
 check('Brotkrümel auf der Suchseite', str_contains($r['body'], 'aria-current="page">Suche<'));
 $r = $admin->get('/admin/beitraege/' . $aid);
-check('Versionen im Backend nummeriert', str_contains($r['body'], '>' . date('ym') . '-2<') && str_contains($r['body'], '>' . date('ym') . '-1<'));
+check('Versionen im Backend nummeriert', str_contains($r['body'], '>' . date('ym') . '-2 <span class="muted">(aktuell)') && str_contains($r['body'], '>' . date('ym') . '-1<'));
+// Änderungswunsch 17 / Fehler B1: Kurzbeschreibung nur in Übersichten
+$r = $pub->get('/beitrag/mailpostfach-gehackt');
+check('Kurzbeschreibung nicht im Beitrag, aber als Beschreibung für Suchmaschinen', !str_contains($r['body'], 'class="lead"') && str_contains($r['body'], '<meta name="description" content="Neu.">'));
+$r = $pub->get('/kategorie/e-mail');
+check('Kurzbeschreibung in der Kategorieübersicht', str_contains($r['body'], 'Neu.'));
+// Änderungswunsch 18
+$r = $pub->get('/');
+check('«Themen» statt «Unterthemen»', !str_contains($r['body'], 'Unterthem') && !str_contains($pub->get('/kategorie/e-mail')['body'], 'Unterthem'));
+// Änderungswunsch 19: alte Version ansehen, vergleichen, wiederherstellen
+$rev1 = (int)$val('SELECT MIN(id) FROM article_revisions WHERE article_id = ?', [$aid]);
+check('Versionsliste mit «Ansehen» und «Vergleichen»', str_contains($admin->get('/admin/beitraege/' . $aid)['body'], '/versionen/' . $rev1 . '?vergleich=1'));
+$r = $admin->get('/admin/beitraege/' . $aid . '/versionen/' . $rev1);
+check('Alte Version ansehen', $r['status'] === 200 && str_contains($r['body'], 'Ein Mailpostfach ist schnell geknackt') && str_contains($r['body'], 'Version ' . date('ym') . '-1'));
+$r = $admin->get('/admin/beitraege/' . $aid . '/versionen/' . $rev1 . '?vergleich=1');
+check('Version vergleichen (entfernt/hinzugefügt markiert)', (bool)preg_match('~diff-line diff-del".*Ein Mailpostfach ist schnell geknackt~', $r['body']) && (bool)preg_match('~diff-line diff-add".*Neuer Text~', $r['body']) && str_contains($r['body'], '<del class="diff-del">Mein Mailpostfach ist gehackt! Was nun?</del>'));
+check('Fremde Version → 404', $admin->get('/admin/beitraege/' . $aid . '/versionen/999999')['status'] === 404);
+check('Versionen nur für die Redaktion', $pub->get('/admin/beitraege/' . $aid . '/versionen/' . $rev1)['status'] === 303);
+$r = $admin->req('POST', '/admin/beitraege/' . $aid . '/versionen/' . $rev1 . '/wiederherstellen', []);
+check('Wiederherstellen ohne CSRF abgelehnt', $val('SELECT draft_json FROM articles WHERE id = ?', [$aid]) === null);
+$admin->post('/admin/beitraege/' . $aid . '/versionen/' . $rev1 . '/wiederherstellen', [], '/admin/beitraege/' . $aid . '/versionen/' . $rev1);
+$dj = json_decode((string)$val('SELECT draft_json FROM articles WHERE id = ?', [$aid]), true);
+check('Wiederherstellen → alte Fassung als Entwurf, Kategorien und Adresse bleiben', is_array($dj) && str_starts_with($dj['body'], 'Ein Mailpostfach ist schnell geknackt') && $dj['title'] === 'Mein Mailpostfach ist gehackt! Was nun?'
+    && $dj['categories'] === [$mail] && $dj['slug'] === 'mailpostfach-gehackt' && (int)$val('SELECT COUNT(*) FROM article_revisions WHERE article_id = ?', [$aid]) === 2);
+check('Öffentlich noch die aktuelle Fassung', str_contains($pub->get('/beitrag/mailpostfach-gehackt')['body'], 'Neuer Text'));
+check('Wiederherstellen protokolliert', (int)$val("SELECT COUNT(*) FROM audit_log WHERE action = 'article_revision_restore'") === 1);
+$admin->post('/admin/beitraege/' . $aid . '/aktion', ['do' => 'discard'], '/admin/beitraege/' . $aid);
 $r = $pub->get('/schlagwort/phishing');
 check('Ungenutztes Schlagwort entfernt', $r['status'] === 404);
 
@@ -773,6 +799,14 @@ $before = (int)$val('SELECT COUNT(*) FROM articles');
 $q('DELETE FROM comments');
 \App\Domain\Backup::restoreDb($dump);
 check('Sicherung lässt sich zurückspielen', (int)$val('SELECT COUNT(*) FROM comments') > 0 && (int)$val('SELECT COUNT(*) FROM articles') === $before);
+
+// Genug Kategorien für den Filter in der Kategorienwahl (Änderungswunsch 20)
+$admin->post('/admin/kategorien', ['name' => 'Betriebssysteme', 'look' => 'none'], '/admin/kategorien');
+$bs = (int)$val("SELECT id FROM categories WHERE name='Betriebssysteme'");
+foreach (['Windows 10', 'Windows 11', 'Apple iOS', 'Linux', 'Android', 'macOS', 'ChromeOS', 'Server 2022'] as $n) {
+    $admin->post('/admin/kategorien', ['name' => $n, 'parent_id' => (string)$bs, 'look' => 'none'], '/admin/kategorien');
+}
+check('Testkategorien für den Filter angelegt', (int)$val('SELECT COUNT(*) FROM categories') > 8);
 
 // ---------- Passkey (Browser) ----------
 section('Passkey (Playwright)');
