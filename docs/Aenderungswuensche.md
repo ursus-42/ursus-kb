@@ -4,6 +4,9 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 23 | 21.12.2026 | **Haftungs- und Kommentarhinweis:** kurzer Haftungsausschluss für Anleitungen (unter jedem Beitrag, klein) und Kommentarregeln beim Kommentarformular; beide Texte in den Einstellungen änderbar, leer = ausgeblendet; Vorschlagstexte in den Standardwerten. | aufgenommen |
+| 22 | 21.12.2026 | **Konto selbst löschen:** unter «Mein Konto» Knopf «Konto löschen» (mit Bestätigung) – löscht Konto und eigene Kommentare, meldet ab, Audit-Eintrag (Recht auf Löschung nach DSG). | aufgenommen |
+| 21 | 21.12.2026 | **Impressum-Link im Fuss:** neue Einstellung «Impressum-Link» (wie «Datenschutz-Link»), im Fuss neben Datenschutz und Kontakt. | aufgenommen |
 
 ## Erledigt
 
