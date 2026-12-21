@@ -4,6 +4,7 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 14 | 21.12.2026 | **Eigenes Bild für Kategorien:** statt eines Symbols (Emoji) wahlweise ein eigenes Bild pro Kategorie hochladen – entweder Symbol oder Bild. Vorschlag: im Backend bei der Kategorie «Symbol» oder «Bild» wählen, Bild (PNG/JPG/WebP/SVG nur bereinigt bzw. ohne SVG) wird quadratisch zugeschnitten/verkleinert angezeigt (Kacheln Startseite und Unterthemen, Kopf der Kategorieseite); ohne beides wie heute das Ordnersymbol. Auch über die API setzbar (`image` = Adresse aus `/media`). | aufgenommen |
 
 ## Erledigt
 
