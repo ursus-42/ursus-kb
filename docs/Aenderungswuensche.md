@@ -4,6 +4,7 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 24 | 21.12.2026 | **Redaktion: «90 Tage angemeldet bleiben»:** Häkchen bei der Backend-Anmeldung (Kunden haben es schon). Vorschlag: nur nach vollständiger Anmeldung mit Passwort + Code bzw. Passkey; eigenes Cookie (HttpOnly, Secure, SameSite=Lax), Token nur als Hash gespeichert und bei jeder Nutzung erneuert; im Profil Liste «Angemeldete Geräte» mit Abmelden einzeln/alle; Abmelden, Passwortwechsel oder Sperre des Kontos beenden alle gemerkten Anmeldungen; Standard nicht angehakt; Audit-Eintrag. | aufgenommen |
 
 ## Erledigt
 
