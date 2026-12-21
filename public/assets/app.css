@@ -178,6 +178,33 @@ img.img-rechts { margin-left: auto !important; }
 .content code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
 .content pre { background: var(--code-bg); padding: .9rem 1rem; border-radius: 8px; overflow-x: auto; border: 1px solid var(--border); }
 .content pre code { background: none; padding: 0; }
+/* Codeblock wie Kommandozeile (Wunsch 15) – Terminal bleibt auch im hellen Design dunkel */
+.term { --t-bg: #0f1720; --t-head: #1b2530; --t-fg: #d6dee8; --t-muted: #6b7a8c; margin: 1.1rem 0; border-radius: 10px; overflow: hidden; border: 1px solid #243140; box-shadow: 0 6px 18px rgba(15, 23, 32, .18); background: var(--t-bg); }
+.term-head { display: flex; align-items: center; gap: .6rem; padding: .45rem .75rem; background: var(--t-head); color: var(--t-muted); font: 600 .78rem/1.2 var(--font); letter-spacing: .02em; }
+.term-head::after { content: attr(data-label); order: 2; color: #9fb0c3; }
+.term-dots { display: inline-flex; gap: .35rem; order: 1; }
+.term-dots i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; display: block; }
+.term-dots i:nth-child(2) { background: #febc2e; }
+.term-dots i:nth-child(3) { background: #28c840; }
+.term-copy { order: 3; margin-left: auto; font: inherit; color: #c9d4e0; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); border-radius: 6px; padding: .2rem .6rem; cursor: pointer; }
+.term-copy:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.term-copy.is-done { color: #7ee2a8; border-color: rgba(126, 226, 168, .5); }
+.content .term pre, .term pre { display: flex; margin: 0; padding: .8rem 0; background: var(--t-bg); border: 0; border-radius: 0; color: var(--t-fg); overflow-x: auto; font-size: .86rem; line-height: 1.6; tab-size: 4; }
+.term-ln { flex: none; position: sticky; left: 0; padding: 0 .8rem 0 .9rem; background: var(--t-bg); color: var(--t-muted); text-align: right; user-select: none; border-right: 1px solid #243140; }
+.term-ln::before { content: attr(data-n); white-space: pre; }
+.content .term pre code, .term pre code { display: block; padding: 0 1rem; color: inherit; background: none; white-space: pre; min-width: max-content; }
+/* Farben (highlight.js-Klassen) */
+.hljs-comment, .hljs-quote { color: #6f8197; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #c792ea; }
+.hljs-built_in, .hljs-title, .hljs-title.function_, .hljs-section { color: #82aaff; }
+.hljs-string, .hljs-regexp, .hljs-addition { color: #c3e88d; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #f78c6c; }
+.hljs-variable, .hljs-template-variable, .hljs-attr, .hljs-attribute { color: #ffcb6b; }
+.hljs-params, .hljs-meta, .hljs-type { color: #89ddff; }
+.hljs-name, .hljs-tag { color: #f07178; }
+.hljs-deletion { color: #ff5370; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
 .content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 .table-wrap { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--border); border-radius: 8px; }
 .content table { border-collapse: collapse; width: 100%; font-size: .95rem; }
@@ -335,8 +362,8 @@ details.bulk summary { cursor: pointer; color: var(--brand-2); }
 .sw-important { background: var(--maint-soft); border-color: var(--maint); }
 .sw-warning { background: var(--warn-soft); border-color: var(--warn); }
 .sw-danger { background: var(--down-soft); border-color: var(--down); }
-.mde-table-tools { background: color-mix(in srgb, var(--brand) 8%, transparent); border-radius: 6px; padding: 0 .3rem !important; border-right: 0 !important; flex-wrap: wrap; }
-.mde-table-tools .tb-label { font-size: .8rem; font-weight: 600; color: var(--brand); margin-right: .2rem; }
+.mde-table-tools, .mde-code-tools { background: color-mix(in srgb, var(--brand) 8%, transparent); border-radius: 6px; padding: 0 .3rem !important; border-right: 0 !important; flex-wrap: wrap; }
+.mde-table-tools .tb-label, .mde-code-tools .tb-label { font-size: .8rem; font-weight: 600; color: var(--brand); margin-right: .2rem; }
 .mde-table-tools button { font-size: .8rem; }
 .mde { margin-top: 1rem; }
 .mde-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
@@ -355,6 +382,13 @@ details.bulk summary { cursor: pointer; color: var(--brand-2); }
 .mde-visual .ProseMirror:focus-visible { border-color: color-mix(in srgb, var(--brand) 55%, var(--border)); }
 .mde-visual .ProseMirror > :first-child { margin-top: 0; }
 .mde-visual .ProseMirror pre { white-space: pre; }
+/* Codeblock im Editor wie Kommandozeile (Wunsch 15) */
+.mde-visual .ProseMirror pre { position: relative; margin: 1rem 0; padding: 2.3rem 1rem .9rem; background: #0f1720; color: #d6dee8; border: 1px solid #243140; border-radius: 10px; font-size: .86rem; line-height: 1.6; tab-size: 4; overflow-x: auto; }
+.mde-visual .ProseMirror pre::before { content: attr(data-label); position: absolute; top: 0; left: 0; right: 0; padding: .4rem .75rem .4rem 3.9rem; background: #1b2530; color: #9fb0c3; font: 600 .78rem/1.2 var(--font); }
+.mde-visual .ProseMirror pre::after { content: ''; position: absolute; top: .55rem; left: .75rem; width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; box-shadow: 17px 0 0 #febc2e, 34px 0 0 #28c840; }
+.mde-visual .ProseMirror pre code { background: none; color: inherit; padding: 0; }
+.mde-code-tools select { font: inherit; padding: .15rem .3rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.tb-hint { color: var(--muted); font-size: .8rem; margin-left: .4rem; }
 .mde-visual .ProseMirror hr.ProseMirror-selectednode { outline: 2px solid var(--brand); }
 @media (max-width: 640px) { .mde-visual { padding: .5rem .25rem; } .mde-visual .ProseMirror { padding: 1rem; } }
 .mde-visual .ProseMirror p.is-empty:first-child::before { content: "Text eingeben …"; color: var(--muted); }
@@ -460,3 +494,9 @@ details.bulk summary { cursor: pointer; color: var(--brand-2); }
 .theme-toggle[data-mode="light"] .tm-sun, .theme-toggle[data-mode="dark"] .tm-moon { display: inline-flex; }
 .side .theme-toggle { border: 0; color: var(--on-brand); padding: .5rem .7rem; border-radius: 8px; width: 100%; font-size: .95rem; gap: .6rem; opacity: .92; }
 .side .theme-toggle:hover { background: rgba(255, 255, 255, .12); }
+
+/* draw.io-Fenster (Wunsch 16) */
+.has-modal, .has-modal body { overflow: hidden; }
+.drawio-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(10, 15, 22, .55); display: grid; place-items: center; }
+.drawio-modal iframe { width: min(1500px, 96vw); height: 92vh; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.img-drawio { max-width: 100%; height: auto; }

@@ -29,6 +29,18 @@ final class Markdown
 
     public const FARBEN = ['blau', 'rot', 'orange', 'gruen', 'grau'];
 
+    /** Codeblock-Sprachen (Änderungswunsch 15) – gleich wie tools/editor/languages.js */
+    public const CODE_LANGS = [
+        'powershell' => 'PowerShell', 'cmd' => 'Eingabeaufforderung', 'bash' => 'Bash', 'sql' => 'SQL', 'json' => 'JSON',
+        'xml' => 'HTML/XML', 'php' => 'PHP', 'javascript' => 'JavaScript', 'python' => 'Python', 'ini' => 'INI', 'yaml' => 'YAML',
+        'plaintext' => 'Text',
+    ];
+    private const CODE_ALIASES = [
+        'ps' => 'powershell', 'ps1' => 'powershell', 'pwsh' => 'powershell', 'bat' => 'cmd', 'batch' => 'cmd', 'dos' => 'cmd',
+        'sh' => 'bash', 'shell' => 'bash', 'zsh' => 'bash', 'console' => 'bash', 'html' => 'xml', 'js' => 'javascript', 'yml' => 'yaml',
+        'text' => 'plaintext', 'txt' => 'plaintext',
+    ];
+
     /** @var list<string> Meldungen der letzten Umwandlung (fehlende Bausteine, Zirkel) */
     public static array $warnings = [];
 
@@ -55,7 +67,24 @@ final class Markdown
         $html = str_replace('<img ', '<img loading="lazy" ', $html);
         $html = str_replace(['<table>', '</table>'], ['<div class="table-wrap"><table>', '</table></div>'], $html);
         $html = self::warningMarkers($html, $showWarnings);
+        $html = self::terminals($html);
         return $html;
+    }
+
+    /** Codeblock als Kommandozeile: Kopfzeile mit Sprache, Zeilennummern (nur Darstellung, nicht im Text) – Wunsch 15 */
+    private static function terminals(string $html): string
+    {
+        return preg_replace_callback('#<pre><code(?: class="language-([\w+-]{1,30})")?>(.*?)</code></pre>#s', static function (array $m): string {
+            $raw = strtolower($m[1] ?? '');
+            $lang = isset(self::CODE_LANGS[$raw]) ? $raw : (self::CODE_ALIASES[$raw] ?? null);
+            $label = $lang !== null ? self::CODE_LANGS[$lang] : ($raw !== '' ? $raw : 'Code');
+            $code = rtrim($m[2], "\n");
+            $lines = substr_count($code, "\n") + 1;
+            $nums = implode('&#10;', range(1, $lines));
+            $cls = $lang !== null ? ' class="language-' . $lang . '"' : '';
+            return '<div class="term"><div class="term-head" data-label="' . e($label) . '"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>'
+                . '<pre><span class="term-ln" aria-hidden="true" data-n="' . $nums . '"></span><code' . $cls . '>' . $code . '</code></pre></div>';
+        }, $html) ?? $html;
     }
 
     /** Reiner Text für die Suche (inkl. Bausteine). */
@@ -129,6 +158,8 @@ final class Markdown
             foreach (preg_split('/\s+/', trim($m[2])) ?: [] as $t) {
                 if ($t === '.rahmen') {
                     $cls[] = 'img-rahmen';
+                } elseif ($t === '.drawio') {
+                    $cls[] = 'img-drawio';
                 } elseif (in_array($t, ['.links', '.mitte', '.rechts'], true)) {
                     $cls[] = 'img-' . substr($t, 1);
                 } elseif (preg_match('/^width=(\d{1,4})$/', $t, $w) && (int)$w[1] >= 16) {

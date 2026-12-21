@@ -102,4 +102,42 @@
 
   // Balken (ohne Inline-Styles wegen CSP)
   document.querySelectorAll('.bar[data-w]').forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
+
+  // Codeblock wie Kommandozeile (Änderungswunsch 15): Farben (highlight.bundle.js, nur bei Bedarf geladen) und «Kopieren»
+  var hlLoading = null;
+  function hlScript() {
+    if (window.KbCode) { return Promise.resolve(); }
+    if (!hlLoading) {
+      hlLoading = new Promise(function (res) {
+        var me = document.querySelector('script[src*="assets/app.js"]');
+        var sc = document.createElement('script');
+        sc.src = me ? me.src.replace('assets/app.js', 'assets/vendor/editor/highlight.bundle.js') : '/assets/vendor/editor/highlight.bundle.js';
+        sc.onload = res; sc.onerror = res;
+        document.head.appendChild(sc);
+      });
+    }
+    return hlLoading;
+  }
+  window.kbTerminals = function (root) {
+    root = root || document;
+    var terms = root.querySelectorAll('.term');
+    if (!terms.length) { return; }
+    terms.forEach(function (t) {
+      if (t.querySelector('.term-copy')) { return; }
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'term-copy'; b.textContent = 'Kopieren';
+      b.addEventListener('click', function () {
+        var code = t.querySelector('code');
+        var txt = code ? code.textContent : '';
+        var done = function () { b.textContent = 'Kopiert ✓'; b.classList.add('is-done'); setTimeout(function () { b.textContent = 'Kopieren'; b.classList.remove('is-done'); }, 1800); };
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function () {}); } else {
+          var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) { /* nicht möglich */ } ta.remove();
+        }
+      });
+      t.querySelector('.term-head').appendChild(b);
+    });
+    if (root.querySelector('.term code[class*="language-"]')) { hlScript().then(function () { if (window.KbCode) { window.KbCode.highlightAll(root); } }); }
+  };
+  window.kbTerminals(document);
 })();

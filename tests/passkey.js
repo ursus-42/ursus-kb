@@ -170,6 +170,62 @@ const fail = (n, e) => console.log('FAIL ' + n + (e ? ' – ' + e : ''));
     await page.click('.mde-tabs [data-mode="preview"]');
     try { await page.waitForSelector('.mde-preview .callout-tip', { timeout: 5000 }); } catch (e) { console.log('Vorschau-MD: ' + JSON.stringify(await page.inputValue('textarea.mde-source'))); throw e; }
     ok('Vorschau zeigt den Hinweiskasten');
+    // Codeblock wie Kommandozeile (Änderungswunsch 15)
+    try {
+      await page.click('.mde-tabs [data-mode="markdown"]');
+      const cur = await page.inputValue('textarea.mde-source');
+      await page.fill('textarea.mde-source', cur + '\n\n```ps1\nGet-Process\n```\n');
+      await page.click('.mde-tabs [data-mode="normal"]');
+      await page.click('.mde-visual pre code');
+      const langShown = await page.inputValue('select[data-md-lang]');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Tab');
+      await page.selectOption('select[data-md-lang]', 'bash');
+      const label = await page.getAttribute('.mde-visual pre', 'data-label');
+      const colored = await page.locator('.mde-visual pre code span[class^="hljs-"]').count();
+      m = await mdNow();
+      if (langShown === 'powershell' && label === 'Bash' && /```bash\n    Get-Process\n```/.test(m)) { ok('Editor: Codeblock mit Sprache, Tab rückt ein'); } else { fail('Editor: Codeblock', [langShown, label, JSON.stringify(m.slice(-60))].join(' / ')); }
+      await page.click('.mde-tabs [data-mode="preview"]');
+      await page.waitForSelector('.mde-preview .term code.hljs', { timeout: 8000 });
+      const head = await page.getAttribute('.mde-preview .term-head', 'data-label');
+      const copyBtn = await page.locator('.mde-preview .term .term-copy').count();
+      if (head === 'Bash' && copyBtn === 1 && colored >= 0) { ok('Vorschau: Terminal mit Farben und «Kopieren»'); } else { fail('Vorschau: Terminal', head + ' ' + copyBtn); }
+      if (process.env.KB_SHOTS) {
+        await page.evaluate(() => { const c = document.querySelector('.mde-preview .term code'); c.textContent = 'Get-Service -Name "Spooler" | Restart-Service -Force  # Druckwarteschlange\n$pc = $env:COMPUTERNAME\nWrite-Host "Fertig auf $pc" -ForegroundColor Green'; c.className = 'language-powershell'; delete c.dataset.hl; c.classList.remove('hljs'); document.querySelector('.mde-preview .term-head').setAttribute('data-label', 'PowerShell'); document.querySelector('.mde-preview .term-ln').setAttribute('data-n', '1\n2\n3'); window.KbCode.highlightAll(document.querySelector('.mde-preview')); });
+        await page.locator('.mde-preview .term').screenshot({ path: process.env.KB_SHOTS + '/terminal.png' });
+      }
+      await page.click('.mde-tabs [data-mode="normal"]');
+    } catch (e) { fail('Codeblock wie Kommandozeile', String(e).split('\n').slice(0, 3).join(' / ')); }
+    // draw.io (Änderungswunsch 16): nachgebildeter Editor unter embed.diagrams.net
+    try {
+      await page.route('https://embed.diagrams.net/**', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><script>
+        var hadPng = false;
+        window.addEventListener('message', function (e) {
+          var m = JSON.parse(e.data);
+          if (m.action === 'load') { hadPng = !!(m.xmlpng && m.xmlpng.indexOf('data:image/png;base64,') === 0); parent.postMessage(JSON.stringify({ event: 'save', xml: '<mxfile/>' }), '*'); }
+          if (m.action === 'export' && m.format === 'xmlpng') {
+            var c = document.createElement('canvas'); c.width = hadPng ? 123 : 77; c.height = 40;
+            var g = c.getContext('2d'); g.fillStyle = '#2d75b6'; g.fillRect(0, 0, c.width, 40);
+            parent.postMessage(JSON.stringify({ event: 'export', format: 'xmlpng', data: c.toDataURL('image/png'), xml: '<mxfile/>' }), '*');
+          }
+        });
+        parent.postMessage(JSON.stringify({ event: 'init' }), '*');
+      </script>` }));
+      await page.click('.mde-insert > summary');
+      await page.click('.mde-insert [data-md="drawio"]');
+      await page.waitForSelector('.mde-visual img[data-drawio="1"]', { timeout: 8000 });
+      const w1 = await page.evaluate(() => { const i = document.querySelector('.mde-visual img[data-drawio="1"]'); return i.complete ? i.naturalWidth : new Promise((r) => { i.onload = () => r(i.naturalWidth); }); });
+      m = await mdNow();
+      const modalGone = await page.locator('.drawio-modal').count() === 0;
+      if (w1 === 77 && modalGone && /!\[Zeichnung\]\(\/media\/[0-9a-f]{64}\.png\)\{\.drawio\}/.test(m)) { ok('draw.io: neue Zeichnung als PNG eingefügt'); } else { fail('draw.io: neue Zeichnung', [w1, modalGone, JSON.stringify(m.match(/!\[Zeichnung[^\n]*/))].join(' / ')); }
+      const src1 = await page.getAttribute('.mde-visual img[data-drawio="1"]', 'src');
+      await page.click('.mde-visual img[data-drawio="1"]');
+      await page.click('.mde-image-tools [data-md="drawioEdit"]');
+      await page.waitForFunction((s1) => { const i = document.querySelector('.mde-visual img[data-drawio="1"]'); return i && i.getAttribute('src') !== s1 && i.complete && i.naturalWidth > 0; }, src1, { timeout: 8000 });
+      const w2 = await page.evaluate(() => document.querySelector('.mde-visual img[data-drawio="1"]').naturalWidth);
+      m = await mdNow();
+      if (w2 === 123 && (m.match(/\{\.drawio\}/g) || []).length === 1) { ok('draw.io: Zeichnung bearbeitet (gespeichertes PNG geladen)'); } else { fail('draw.io: bearbeiten', w2 + ' ' + JSON.stringify(m.match(/!\[Zeichnung[^\n]*/g))); }
+    } catch (e) { fail('draw.io im Editor', String(e).split('\n').slice(0, 3).join(' / ')); }
     if (edErrors.length) { fail('Editor ohne Skriptfehler', edErrors.join(' | ')); } else { ok('Editor ohne Skriptfehler'); }
     if (errors.length) { fail('Editor ohne CSP-Fehler', errors.join(' | ')); } else { ok('Editor ohne CSP-Fehler'); }
 

@@ -133,6 +133,53 @@
       })
       .catch(function () { alert('Das Bild konnte nicht hochgeladen werden.'); return null; });
   }
+  // draw.io-Zeichnungen (Änderungswunsch 16): Editor von embed.diagrams.net im Fenster, Austausch nur per postMessage.
+  // Gespeichert wird ein PNG mit eingebetteter Zeichnung (xmlpng) in /media – im Frontend ein normales Bild.
+  var DRAWIO = 'https://embed.diagrams.net';
+  function openDrawio(pngDataUrl) {
+    return new Promise(function (resolve) {
+      var wrap = document.createElement('div');
+      wrap.className = 'drawio-modal';
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-label', 'Zeichnung bearbeiten (draw.io)');
+      var frame = document.createElement('iframe');
+      frame.title = 'draw.io';
+      frame.src = DRAWIO + '/?embed=1&proto=json&spin=1&lang=de&saveAndExit=1&noSaveBtn=1&libraries=1&ui=kennedy';
+      wrap.appendChild(frame);
+      document.body.appendChild(wrap);
+      document.documentElement.classList.add('has-modal');
+      var done = false;
+      function close(result) {
+        if (done) { return; }
+        done = true;
+        window.removeEventListener('message', onMsg);
+        wrap.remove();
+        document.documentElement.classList.remove('has-modal');
+        resolve(result);
+      }
+      function post(o) { frame.contentWindow.postMessage(JSON.stringify(o), DRAWIO); }
+      function onMsg(ev) {
+        if (ev.origin !== DRAWIO || ev.source !== frame.contentWindow || typeof ev.data !== 'string') { return; }
+        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.event === 'init') { post(pngDataUrl ? { action: 'load', autosave: 0, xmlpng: pngDataUrl, title: 'Zeichnung' } : { action: 'load', autosave: 0, xml: '', title: 'Zeichnung' }); }
+        else if (m.event === 'save') { post({ action: 'export', format: 'xmlpng', spinKey: 'saving', scale: 1, border: 10 }); }
+        else if (m.event === 'export') {
+          var d = String(m.data || '');
+          if (d.indexOf('data:image/png;base64,') !== 0) { close(null); return; }
+          var bin = atob(d.slice(22)), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
+          close(new File([arr], 'zeichnung.png', { type: 'image/png' }));
+        }
+        else if (m.event === 'exit') { close(null); }
+      }
+      window.addEventListener('message', onMsg);
+    });
+  }
+  function toDataUrl(src) {
+    return fetch(src, { credentials: 'same-origin' }).then(function (r) { return r.blob(); }).then(function (b) {
+      return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result)); }; fr.readAsDataURL(b); });
+    });
+  }
   var ACTIVE = { bold: 'bold', italic: 'italic', strike: 'strike', code: 'code', ul: 'bulletList', ol: 'orderedList', link: 'link' };
 
   document.querySelectorAll('[data-md-editor]').forEach(function (box) {
@@ -144,6 +191,8 @@
     var fmt = bar.querySelector('select[data-md-format]');
     var tableTools = bar.querySelector('.mde-table-tools');
     var imageTools = bar.querySelector('.mde-image-tools');
+    var codeTools = bar.querySelector('.mde-code-tools');
+    var langSel = bar.querySelector('select[data-md-lang]');
     var colorBar = bar.querySelector('[data-farbe-now]');
     var menus = bar.querySelectorAll('details.mde-menu');
     var up = bar.querySelector('input[data-upload]');
@@ -155,6 +204,7 @@
         bar.querySelectorAll('[aria-pressed]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
         tableTools.hidden = true;
         imageTools.hidden = true;
+        codeTools.hidden = true;
         colorBar.setAttribute('data-farbe-now', '');
         return;
       }
@@ -169,10 +219,17 @@
       if (ed.isActive('codeBlock')) { v = 'codeblock'; }
       fmt.value = v;
       tableTools.hidden = !ed.isActive('table');
+      var isCode = ed.isActive('codeBlock');
+      codeTools.hidden = !isCode;
+      if (isCode) {
+        var lg = String(ed.getAttributes('codeBlock').language || '').toLowerCase();
+        langSel.value = window.KbEditor.canonical(lg) || '';
+      }
       var isImg = ed.isActive('image');
       imageTools.hidden = !isImg;
       if (isImg) {
         var ia = ed.getAttributes('image');
+        imageTools.querySelector('[data-md="drawioEdit"]').hidden = !ia.drawio;
         imageTools.querySelector('[data-md="imgFrame"]').setAttribute('aria-pressed', ia.frame ? 'true' : 'false');
         imageTools.querySelectorAll('[data-md="imgAlign"]').forEach(function (x) { x.setAttribute('aria-pressed', ia.align === x.getAttribute('data-align') ? 'true' : 'false'); });
       }
@@ -202,7 +259,7 @@
       preview.textContent = 'Vorschau wird geladen …';
       fetch(box.getAttribute('data-preview'), { method: 'POST', body: fd, headers: { 'X-CSRF-Token': csrf() } })
         .then(function (r) { return r.json(); })
-        .then(function (j) { preview.innerHTML = j.html; })
+        .then(function (j) { preview.innerHTML = j.html; if (window.kbTerminals) { window.kbTerminals(preview); } })
         .catch(function () { preview.textContent = 'Die Vorschau konnte nicht geladen werden.'; });
     }
     function setMode(m) {
@@ -232,6 +289,7 @@
       var b = e.target.closest('button[data-md]');
       if (!b) { return; }
       var what = b.getAttribute('data-md');
+      if (what === 'drawio' || what === 'drawioEdit') { drawio(what === 'drawioEdit'); menus.forEach(function (mn) { mn.open = false; }); return; }
       if (mode === 'normal' && api) { visualAction(api.editor, what, b); } else { mdAction(ta, what, b); }
       menus.forEach(function (mn) { if (mn.contains(b)) { mn.open = false; } });
     });
@@ -247,6 +305,9 @@
       } else {
         setHeadingPrefix(ta, v === 'p' ? '' : '#'.repeat(parseInt(v.slice(1), 10)) + ' ');
       }
+    });
+    langSel.addEventListener('change', function () {
+      if (mode === 'normal' && api) { api.editor.chain().focus().updateAttributes('codeBlock', { language: langSel.value || null }).run(); }
     });
     // Menü «Einfügen» schliesst bei Klick daneben oder Escape
     menus.forEach(function (menu) {
@@ -279,6 +340,25 @@
         uploadImage(up.getAttribute('data-upload'), repl.files[0]).then(function (img) {
           if (img) { api.editor.chain().focus().updateAttributes('image', { src: img.src, alt: api.editor.getAttributes('image').alt || img.alt }).run(); }
         }).finally(function () { repl.value = ''; });
+      });
+    }
+    function drawio(edit) {
+      if (!up) { return; }
+      var ed = mode === 'normal' && api ? api.editor : null;
+      var pos = ed ? ed.state.selection.from : null;
+      var attrs = edit && ed ? ed.getAttributes('image') : null;
+      (attrs && attrs.src ? toDataUrl(attrs.src) : Promise.resolve(null)).then(openDrawio).then(function (file) {
+        if (!file) { if (ed) { ed.commands.focus(); } return; }
+        return uploadImage(up.getAttribute('data-upload'), file).then(function (img) {
+          if (!img) { return; }
+          if (ed && attrs) {
+            ed.chain().focus().setNodeSelection(pos).updateAttributes('image', { src: img.src, drawio: true }).setNodeSelection(pos).run();
+          } else if (ed) {
+            ed.chain().focus().insertContent({ type: 'image', attrs: { src: img.src, alt: 'Zeichnung', drawio: true } }).run();
+          } else {
+            block(ta, '![Zeichnung](' + img.src + '){.drawio}');
+          }
+        });
       });
     }
     // Vor dem Speichern den aktuellen Stand übernehmen

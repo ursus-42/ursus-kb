@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2026.12.1007
+
+- Codeblock wie Kommandozeile (Änderungswunsch 15): Codeblöcke erscheinen als dunkles Terminal-Fenster mit Kopfzeile
+  (Sprache, z. B. «PowerShell», «Eingabeaufforderung», «Bash»), Zeilennummern, farbiger Hervorhebung (highlight.js 11.11.1,
+  BSD-3) und Knopf «Kopieren» (ohne Zeilennummern). Im Editor Sprachwahl am Codeblock, Tab/Shift+Tab rückt ein/aus, Farben
+  schon beim Schreiben. Markdown wie bisher: ```powershell (auch ps1, cmd/bat, bash/sh, sql, json, xml/html, php, js, python, ini, yaml).
+- draw.io-Zeichnungen (Änderungswunsch 16): «Einfügen → Zeichnung» öffnet draw.io (embed.diagrams.net) im Fenster;
+  gespeichert wird ein PNG mit eingebetteter Zeichnung in `/media` (`![Zeichnung](/media/…){.drawio}`), im Frontend ein
+  normales Bild. Bild anklicken → «Zeichnung bearbeiten». draw.io lädt nur im Backend (CSP `frame-src` nur dort).
+
 ## 2026.12.1006
 
 - Kategorien mit eigenem Bild (Änderungswunsch 14): im Backend pro Kategorie «Ordnersymbol», «Symbol (Emoji)» oder

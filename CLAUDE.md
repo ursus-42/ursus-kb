@@ -11,11 +11,15 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 
 - **Eigenständig:** kein ursus-core, kein Composer, kein Framework. Läuft auf gewöhnlichem Webhosting (PHP ≥ 8.1, MySQL/MariaDB).
   Fremdcode nur vendored in `lib/` bzw. `public/assets/vendor/` mit Lizenzhinweis (Parsedown 1.7.4 MIT, qrcode-generator MIT,
-  Editor-Bündel TipTap/tiptap-markdown MIT in `vendor/editor/` – Quelle `tools/editor/src.js`, neu bauen mit `tools/editor/build.sh`,
+  Editor-Bündel TipTap/tiptap-markdown MIT, highlight.js/lowlight BSD-3/MIT in `vendor/editor/` – Quelle `tools/editor/src.js`, neu bauen mit `tools/editor/build.sh`,
   `node_modules` nie committen).
 - Editor (`views/admin/_md_editor.php`, `admin.js`): Ansichten Normal/Markdown/Vorschau, gespeichert wird immer das Markdown im
   Textfeld. Neue Markdown-Erweiterungen brauchen einen Knoten in `tools/editor/src.js` (Hinweiskasten `callout`, Baustein `include`, Bild `KbImage` mit
   `{.rahmen .mitte width=N}`, Schriftfarbe `Farbe` `[Text]{.rot}` – Palette `Markdown::FARBEN`, nie freie Farben).
+- Codeblock (Wunsch 15): Sprachen in `tools/editor/languages.js` und `Markdown::CODE_LANGS` gleich halten; Ausgabe als `.term`
+  (`Markdown::terminals`, Beschriftung/Zeilennummern nur in Attributen), Farben im Frontend über `highlight.bundle.js` (KbCode, lädt `app.js`).
+- draw.io (Wunsch 16): `embed.diagrams.net` im Fenster (`admin.js` `openDrawio`, Herkunft prüfen), PNG mit Zeichnung (xmlpng) in `/media`,
+  Markdown `{.drawio}`; CSP `frame-src` nur unter `/admin`, Besucher laden draw.io nie.
 - Design Hell/Dunkel: Standard hell (Vorgabe Urs), dunkel nur gewählt – `theme.js` (synchron im `<head>`, `localStorage kb-theme`
   = `dark`) + `theme_toggle()`; dunkle Farben in `app.css` nur unter `[data-theme="dark"]`, kein `prefers-color-scheme`.
 - **Inhalt = Markdown**, Ausgabe nur über `Domain\Markdown::toHtml` (Parsedown im Safe-Mode; Hinweiskästen, Bausteine
@@ -51,4 +55,4 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 php tests/acceptance.php     # MySQL/MariaDB nötig (Standard: Benutzer kb/kbtest, Root ohne Passwort zum Anlegen von kb_test)
 ```
 
-Erwartet: alle Prüfungen grün (aktuell 210, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.
+Erwartet: alle Prüfungen grün (aktuell 220, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.

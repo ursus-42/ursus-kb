@@ -62,6 +62,7 @@ $snippets ??= [];
         <button type="button" role="menuitem" data-md="table"><?= icon('table') ?>Tabelle</button>
         <button type="button" role="menuitem" data-md="codeblock"><?= icon('code') ?>Codeblock</button>
         <button type="button" role="menuitem" data-md="hr"><?= icon('minus') ?>Trennlinie</button>
+        <button type="button" role="menuitem" data-md="drawio"><?= icon('diagram') ?>Zeichnung (draw.io)</button>
         <?php if ($snippets !== []): ?>
         <hr>
         <label class="mde-menu-label"><?= icon('snippet') ?>Baustein
@@ -81,7 +82,16 @@ $snippets ??= [];
       <button type="button" data-md="imgSize" title="Originalgrösse (zum Verkleinern an einer Ecke ziehen)">Originalgrösse</button>
       <button type="button" data-md="imgAlt" title="Beschreibung (Alternativtext) ändern">Beschreibung …</button>
       <label class="md-upload md-text" title="Anderes Bild wählen">Ersetzen …<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-replace></label>
+      <button type="button" data-md="drawioEdit" title="Zeichnung in draw.io bearbeiten" hidden>Zeichnung bearbeiten …</button>
       <button type="button" data-md="imgDelete" title="Bild entfernen">Entfernen</button>
+    </span>
+    <span class="tb-group mde-code-tools" hidden>
+      <label class="tb-label" for="<?= e($id) ?>-lang">Code:</label>
+      <select id="<?= e($id) ?>-lang" data-md-lang title="Sprache des Codeblocks (Farben und Kopfzeile)">
+        <option value="">ohne Sprache</option>
+        <?php foreach (\App\Domain\Markdown::CODE_LANGS as $k => $l): if ($k === 'plaintext') { continue; } ?><option value="<?= e($k) ?>"><?= e($l) ?></option><?php endforeach ?>
+      </select>
+      <span class="tb-hint">Tab rückt ein, Shift+Tab aus</span>
     </span>
     <span class="tb-group mde-table-tools" hidden>
       <span class="tb-label">Tabelle:</span>

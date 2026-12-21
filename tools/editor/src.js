@@ -11,6 +11,35 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import HardBreak from '@tiptap/extension-hard-break';
 import { Markdown } from 'tiptap-markdown';
 import { MarkdownSerializerState } from 'prosemirror-markdown';
+import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
+import { createLowlight } from 'lowlight';
+import { GRAMMARS, ALIASES, LANGS, canonical } from './languages.js';
+
+// Codeblock wie Kommandozeile (Änderungswunsch 15): Hervorhebung mit lowlight, Sprache als Kopfzeile, Tab rückt ein
+const lowlight = createLowlight();
+lowlight.register(GRAMMARS);
+lowlight.registerAlias(ALIASES);
+export { LANGS, canonical };
+const KbCodeBlock = CodeBlockLowlight.extend({
+  addKeyboardShortcuts() {
+    const parent = this.parent ? this.parent() : {};
+    return {
+      ...parent,
+      // insertContent('    ') würde reine Leerzeichen verschlucken → direkt als Text einfügen
+      Tab: ({ editor }) => {
+        const { $from, empty } = editor.state.selection;
+        if ($from.parent.type !== this.type) { return false; }
+        if (empty) { return editor.commands.command(({ tr }) => { tr.insertText(' '.repeat(this.options.tabSize || 4)); return true; }); }
+        return parent.Tab ? parent.Tab({ editor }) : false;
+      },
+    };
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    const lang = canonical(node.attrs.language);
+    return ['pre', mergeAttributes(HTMLAttributes, { 'data-label': lang ? LANGS[lang] : 'Code' }),
+      ['code', { class: node.attrs.language ? 'language-' + node.attrs.language : null }, 0]];
+  },
+});
 
 export const KINDS = {
   HINWEIS: 'Hinweis', TIPP: 'Tipp', WICHTIG: 'Wichtig', WARNUNG: 'Warnung', ACHTUNG: 'Achtung',
@@ -138,9 +167,9 @@ const Break = HardBreak.extend({
 
 // Bild mit Rahmen, Ausrichtung und Breite: ![Text](url){.rahmen .mitte width=480}
 function parseImgAttrs(str) {
-  const o = { frame: false, align: null, width: null };
+  const o = { frame: false, align: null, width: null, drawio: false };
   for (const t of str.trim().split(/\s+/)) {
-    if (t === '.rahmen') { o.frame = true; } else if (/^\.(links|mitte|rechts)$/.test(t)) { o.align = t.slice(1); } else {
+    if (t === '.rahmen') { o.frame = true; } else if (t === '.drawio') { o.drawio = true; } else if (/^\.(links|mitte|rechts)$/.test(t)) { o.align = t.slice(1); } else {
       const m = t.match(/^width=(\d{1,4})$/);
       if (m && +m[1] >= 16) { o.width = Math.min(2000, +m[1]); } else { return null; }
     }
@@ -149,6 +178,7 @@ function parseImgAttrs(str) {
 }
 export function imgSuffix(a) {
   const p = [];
+  if (a.drawio) { p.push('.drawio'); }
   if (a.frame) { p.push('.rahmen'); }
   if (a.align) { p.push('.' + a.align); }
   if (a.width) { p.push('width=' + Math.round(a.width)); }
@@ -168,6 +198,12 @@ const KbImage = Image.extend({
         default: false,
         parseHTML: (el) => el.getAttribute('data-frame') === '1' || el.classList.contains('img-rahmen'),
         renderHTML: (a) => (a.frame ? { class: 'img-rahmen' } : {}),
+      },
+      // draw.io-Zeichnung (PNG mit eingebetteter Zeichnung, Änderungswunsch 16)
+      drawio: {
+        default: false,
+        parseHTML: (el) => el.getAttribute('data-drawio') === '1' || el.classList.contains('img-drawio'),
+        renderHTML: (a) => (a.drawio ? { 'data-drawio': '1' } : {}),
       },
       align: {
         default: null,
@@ -194,6 +230,7 @@ const KbImage = Image.extend({
               const o = m && parseImgAttrs(m[1]);
               if (!o) { return; }
               if (o.frame) { img.setAttribute('data-frame', '1'); }
+              if (o.drawio) { img.setAttribute('data-drawio', '1'); }
               if (o.align) { img.setAttribute('data-align', o.align); }
               if (o.width) { img.setAttribute('data-width', String(o.width)); }
               t.textContent = t.textContent.slice(m[0].length);
@@ -331,8 +368,9 @@ export function create(el, markdown, opts) {
     element: el,
     injectCSS: false, // CSP: keine Inline-Styles; Gestaltung in app.css
     extensions: [
-      StarterKit.configure({ hardBreak: false, underline: false, link: { openOnClick: false, autolink: true, protocols: ['https', 'http', 'mailto', 'tel', 'sip'] } }),
+      StarterKit.configure({ hardBreak: false, underline: false, codeBlock: false, link: { openOnClick: false, autolink: true, protocols: ['https', 'http', 'mailto', 'tel', 'sip'] } }),
       Break,
+      KbCodeBlock.configure({ lowlight, enableTabIndentation: true, tabSize: 4, defaultLanguage: null }),
       KbImage.configure({ inline: true, resize: { enabled: true, directions: ['bottom-right', 'bottom-left', 'top-right', 'top-left'], minWidth: 40, minHeight: 20, alwaysPreserveAspectRatio: true } }),
       Farbe,
       MdTable.configure({ resizable: false }),

@@ -115,8 +115,10 @@ final class App
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('X-Frame-Options: DENY');
+        // draw.io (Änderungswunsch 16) nur im Backend einbettbar
+        $frame = str_starts_with($r->path, "/admin") ? 'https://embed.diagrams.net' : "'none'";
         header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; "
-            . "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+            . "frame-src " . $frame . "; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
         if ($r->isSecure()) {
             header('Strict-Transport-Security: max-age=31536000');

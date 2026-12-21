@@ -64,6 +64,9 @@ sondern als Text angezeigt. Dazu:
 - **Bilder:** zuerst über `/media` hochladen, dann `![Beschreibung](/media/…)`. Optional dahinter `{.rahmen}`,
   `{.links}`/`{.mitte}`/`{.rechts}` und `width=480`, z. B. `![Fenster](/media/…){.rahmen .mitte width=480}`.
 - **Schriftfarbe:** `[Text]{.rot}` – nur `blau`, `rot`, `orange`, `gruen`, `grau`.
+- **Code:** Codeblock mit Sprache, z. B. ```powershell, ```cmd, ```bash, ```sql, ```json, ```xml, ```php, ```javascript,
+  ```python, ```ini, ```yaml – erscheint als Terminal mit Farben und Zeilennummern; ohne Sprache ohne Farben.
+- **Zeichnungen:** draw.io-PNG aus `/media` mit `{.drawio}`, z. B. `![Netzwerk](/media/…){.drawio}` (im Backend bearbeitbar).
 - Beiträge an Kundinnen und Kunden in der **Sie-Form**.
 
 ## Beispiel

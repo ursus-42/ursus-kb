@@ -604,6 +604,17 @@ $r = $admin->req('POST', '/admin/vorschau', ['body' => "![Bild](/media/a.png){.r
 $h = json_decode($r['body'], true)['html'] ?? '';
 check('Bild mit Rahmen, Ausrichtung und Breite', str_contains($h, 'class="img-rahmen img-mitte" width="480"') && str_contains($h, '{.unbekannt}'), $h);
 check('Schriftfarbe nur aus der Auswahl, nicht in Code', str_contains($h, '<span class="farbe-rot"><strong>Rot</strong></span>') && str_contains($h, '[x]{.lila}') && str_contains($h, '<code>[c]{.rot}</code>'), $h);
+// Codeblock wie Kommandozeile (Wunsch 15), draw.io-Zeichnung (Wunsch 16)
+$r = $admin->req('POST', '/admin/vorschau', ['body' => "```ps1\nGet-Process <x>\n# zwei\n```\n\n```\nohne Sprache\n```\n\n![Zeichnung](/media/d.png){.drawio}", '_csrf' => $admin->csrf('/admin')]);
+$h = json_decode($r['body'], true)['html'] ?? '';
+check('Codeblock als Terminal mit Sprache und Zeilennummern', str_contains($h, '<div class="term"><div class="term-head" data-label="PowerShell">') && str_contains($h, 'data-n="1&#10;2"') && str_contains($h, '<code class="language-powershell">Get-Process &lt;x&gt;'), $h);
+check('Codeblock ohne Sprache: Kopfzeile «Code»', str_contains($h, 'data-label="Code"') && str_contains($h, '<code>ohne Sprache</code>'), $h);
+check('draw.io-Zeichnung als normales Bild', str_contains($h, 'class="img-drawio"') && !str_contains($h, '{.drawio}'), $h);
+check('Kopfzeile und Zeilennummern nicht im Text (Suche, Kopieren)', !str_contains(strip_tags($h), 'PowerShell') && !preg_match('~>\s*1\s*<~', $h), $h);
+$r = $admin->get('/admin/beitraege/neu');
+check('CSP: draw.io nur im Backend', str_contains($r['headers']['content-security-policy'] ?? '', 'frame-src https://embed.diagrams.net') && str_contains($r['body'], 'data-md="drawio"'));
+$r = $pub->get('/');
+check('CSP: Frontend ohne fremde Frames', str_contains($r['headers']['content-security-policy'] ?? '', "frame-src 'none'"));
 $r = $admin->req('POST', '/admin/vorschau', ['body' => '![x](/media/a.png){width=480 onerror=alert(1)} [y]{.rot" onclick="x}', '_csrf' => $admin->csrf('/admin')]);
 $h = json_decode($r['body'], true)['html'] ?? '';
 check('Zusatzschreibweise lässt keine Attribute einschleusen', !str_contains($h, 'onerror=') || str_contains($h, '{width=480 onerror=alert(1)}'), $h);
