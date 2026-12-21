@@ -427,6 +427,32 @@ check('Wiederherstellen protokolliert', (int)$val("SELECT COUNT(*) FROM audit_lo
 $admin->post('/admin/beitraege/' . $aid . '/aktion', ['do' => 'discard'], '/admin/beitraege/' . $aid);
 $r = $pub->get('/schlagwort/phishing');
 check('Ungenutztes Schlagwort entfernt', $r['status'] === 404);
+// Fehler B2: Schreibweise der Schlagworte, Schlagwortliste im Backend
+$saveTags = function (string $tags) use ($admin, $aid, $mail): void {
+    $admin->post('/admin/beitraege/' . $aid, ['title' => 'Mailpostfach gehackt – was tun?', 'slug' => 'mailpostfach-gehackt', 'summary' => 'Neu.', 'body' => "Neuer Text.\n\n{{include:kontakt}}",
+        'tags' => $tags, 'categories' => [$mail], 'action' => 'save'], '/admin/beitraege/' . $aid);
+};
+$saveTags('passwort, Hack');
+$admin->post('/admin/beitraege/' . $aid . '/aktion', ['do' => 'publish'], '/admin/beitraege/' . $aid);
+$saveTags('Passwort, Hack');
+$admin->post('/admin/beitraege/' . $aid . '/aktion', ['do' => 'publish'], '/admin/beitraege/' . $aid);
+check('Neue Schreibweise eines Schlagworts wird übernommen (B2)', $val("SELECT name FROM tags WHERE slug='passwort'") === 'Passwort');
+$r = $admin->get('/admin/schlagworte');
+check('Schlagwortliste im Backend', $r['status'] === 200 && str_contains($r['body'], 'value="Passwort"') && str_contains($r['body'], 'value="Hack"'));
+$hack = (int)$val("SELECT id FROM tags WHERE slug='hack'");
+$saveTags('Passwort, Hack, Entwurfswort');
+$admin->post('/admin/schlagworte/' . $hack, ['name' => 'Gehackt'], '/admin/schlagworte');
+check('Schlagwort umbenannt, alte Adresse leitet weiter', $val('SELECT slug FROM tags WHERE id = ?', [$hack]) === 'gehackt' && $pub->get('/schlagwort/hack')['status'] === 301
+    && in_array('Gehackt', json_decode((string)$val('SELECT draft_json FROM articles WHERE id = ?', [$aid]), true)['tags'], true));
+$admin->post('/admin/schlagworte/' . $hack, ['name' => 'passwort'], '/admin/schlagworte');
+check('Umbenennen auf vorhandenes Schlagwort führt zusammen', (int)$val("SELECT COUNT(*) FROM tags WHERE slug IN ('gehackt','passwort')") === 1
+    && $val("SELECT name FROM tags WHERE slug='passwort'") === 'passwort' && (int)$val('SELECT COUNT(*) FROM audit_log WHERE action = ?', ['tag_merge']) === 1);
+$pw = (int)$val("SELECT id FROM tags WHERE slug='passwort'");
+$admin->post('/admin/schlagworte/' . $pw . '/loeschen', [], '/admin/schlagworte');
+$dt = json_decode((string)$val('SELECT draft_json FROM articles WHERE id = ?', [$aid]), true)['tags'];
+check('Schlagwort gelöscht, auch aus dem Entwurf', (int)$val("SELECT COUNT(*) FROM tags WHERE slug='passwort'") === 0 && $dt === ['Entwurfswort']);
+check('Schlagworte nur für die Redaktion', $pub->get('/admin/schlagworte')['status'] === 303);
+$admin->post('/admin/beitraege/' . $aid . '/aktion', ['do' => 'discard'], '/admin/beitraege/' . $aid);
 
 // ---------- Rechte ----------
 section('Rechte');

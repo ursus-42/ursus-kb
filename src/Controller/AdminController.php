@@ -41,6 +41,9 @@ final class AdminController
         $r->get('/admin/kategorien', [self::class, 'categories']);
         $r->post('/admin/kategorien', [self::class, 'saveCategory']);
         $r->post('/admin/kategorien/{id}/loeschen', [self::class, 'deleteCategory']);
+        $r->get('/admin/schlagworte', [self::class, 'tags']);
+        $r->post('/admin/schlagworte/{id}', [self::class, 'renameTag']);
+        $r->post('/admin/schlagworte/{id}/loeschen', [self::class, 'deleteTag']);
         $r->get('/admin/bausteine', [self::class, 'snippets']);
         $r->get('/admin/bausteine/{id}', [self::class, 'editSnippet']);
         $r->post('/admin/bausteine', [self::class, 'saveSnippet']);
@@ -341,6 +344,28 @@ final class AdminController
         $id = Snippets::save($id, ['skey' => $r->input('skey'), 'title' => $r->input('title'), 'body' => (string)($_POST['body'] ?? '')]);
         Session::flash('ok', 'Baustein gespeichert. Änderungen erscheinen sofort in allen Beiträgen, die ihn einbinden.');
         throw new Redirect('/admin/bausteine/' . $id);
+    }
+
+    public static function tags(Request $r): void
+    {
+        Auth::requireStaff();
+        View::show('admin/tags', ['title' => 'Schlagworte', 'tags' => Tags::all()], 'admin/layout');
+    }
+
+    public static function renameTag(Request $r): void
+    {
+        Auth::requireStaff();
+        $res = Tags::rename((int)$r->params['id'], $r->input('name'));
+        Session::flash('ok', $res === 'merged' ? 'Schlagworte zusammengeführt.' : 'Schlagwort umbenannt.');
+        throw new Redirect('/admin/schlagworte');
+    }
+
+    public static function deleteTag(Request $r): void
+    {
+        Auth::requireStaff();
+        Tags::delete((int)$r->params['id']);
+        Session::flash('ok', 'Schlagwort aus allen Beiträgen entfernt.');
+        throw new Redirect('/admin/schlagworte');
     }
 
     public static function deleteSnippet(Request $r): void

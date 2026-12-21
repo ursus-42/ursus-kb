@@ -527,3 +527,5 @@ details.bulk summary { cursor: pointer; color: var(--brand-2); }
 .catpick-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .25rem; }
 .catpick-chip { font-size: .8rem; }
 .catpick-chip button { background: none; border: 0; cursor: pointer; padding: 0 0 0 .3rem; color: var(--muted); font-size: 1rem; line-height: 1; }
+.inline-form { display: flex; gap: .4rem; align-items: center; }
+.inline-form input { flex: 1; min-width: 10rem; }

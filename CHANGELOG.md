@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2026.12.1009
+
+- Schlagworte übernehmen beim Veröffentlichen die neue Schreibweise, z. B. «outlook» → «Outlook» (Fehler B2).
+- Neue Seite **Backend → Schlagworte**: umbenennen (auch in Entwürfen, alte Adresse leitet weiter), auf einen vorhandenen
+  Namen umbenennen führt zusammen, löschen entfernt das Schlagwort aus allen Beiträgen; protokolliert.
+
 ## 2026.12.1008
 
 - Kurzbeschreibung nur noch in Übersichten (Kategorie, Startseite, Suche, Schlagwort) und als Beschreibung für Suchmaschinen,

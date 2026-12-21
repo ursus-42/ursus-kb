@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Domain;
 
+use App\Core\Audit;
 use App\Core\Db;
 
 final class Tags
@@ -18,9 +19,14 @@ final class Tags
                 continue;
             }
             $seen[$slug] = true;
-            $id = Db::value('SELECT id FROM tags WHERE slug = :s', ['s' => $slug]);
-            if ($id === null) {
+            $row = Db::one('SELECT id, name FROM tags WHERE slug = :s', ['s' => $slug]);
+            if ($row === null) {
                 $id = Db::insert('tags', ['name' => $name, 'slug' => $slug]);
+            } else {
+                $id = (int)$row['id'];
+                if ($row['name'] !== $name) { // neue Schreibweise übernehmen (Fehler B2)
+                    Db::run('UPDATE tags SET name = :n WHERE id = :id', ['n' => $name, 'id' => $id]);
+                }
             }
             Db::run('INSERT IGNORE INTO article_tags (article_id, tag_id) VALUES (:a, :t)', ['a' => $articleId, 't' => $id]);
         }
@@ -64,5 +70,82 @@ final class Tags
     public static function bySlug(string $slug): ?array
     {
         return Db::one('SELECT * FROM tags WHERE slug = :s', ['s' => $slug]);
+    }
+
+    /** Alle Schlagworte mit Anzahl veröffentlichter Beiträge (Backend). @return list<array> */
+    public static function all(): array
+    {
+        return Db::all('SELECT t.id, t.name, t.slug, COUNT(x.article_id) AS n FROM tags t LEFT JOIN article_tags x ON x.tag_id = t.id
+            GROUP BY t.id, t.name, t.slug ORDER BY t.name');
+    }
+
+    /**
+     * Umbenennen; gibt es den neuen Namen schon, werden die beiden zusammengeführt. Entwürfe werden nachgeführt,
+     * die alte Schlagwort-Adresse leitet weiter.
+     */
+    public static function rename(int $id, string $name): string
+    {
+        $name = self::normalize([$name])[0] ?? '';
+        if ($name === '') {
+            throw new \App\Core\ValidationError('Bitte einen Namen (höchstens 80 Zeichen) angeben.');
+        }
+        $t = Db::one('SELECT * FROM tags WHERE id = :id', ['id' => $id]) ?? throw new \App\Core\ValidationError('Das Schlagwort gibt es nicht.');
+        $slug = slugify($name, 90);
+        $merged = false;
+        Db::tx(static function () use ($t, $id, $name, $slug, &$merged): void {
+            $other = Db::one('SELECT id FROM tags WHERE slug = :s AND id <> :id', ['s' => $slug, 'id' => $id]);
+            if ($other !== null) {
+                Db::run('INSERT IGNORE INTO article_tags (article_id, tag_id) SELECT article_id, :o FROM article_tags WHERE tag_id = :id', ['o' => $other['id'], 'id' => $id]);
+                Db::run('DELETE FROM article_tags WHERE tag_id = :id', ['id' => $id]);
+                Db::run('DELETE FROM tags WHERE id = :id', ['id' => $id]);
+                Db::run('UPDATE tags SET name = :n WHERE id = :o', ['n' => $name, 'o' => $other['id']]);
+                $merged = true;
+            } else {
+                Db::run('UPDATE tags SET name = :n, slug = :s WHERE id = :id', ['n' => $name, 's' => $slug, 'id' => $id]);
+            }
+            self::renameInDrafts((string)$t['slug'], $name);
+            if ($t['slug'] !== $slug) {
+                Redirects::add('/schlagwort/' . $t['slug'], '/schlagwort/' . $slug);
+            }
+            Audit::log($merged ? 'tag_merge' : 'tag_rename', 'tag:' . $id, $t['name'] . ' → ' . $name);
+        });
+        return $merged ? 'merged' : 'renamed';
+    }
+
+    /** Schlagwort aus allen Beiträgen (auch Entwürfen) entfernen. */
+    public static function delete(int $id): void
+    {
+        $t = Db::one('SELECT * FROM tags WHERE id = :id', ['id' => $id]) ?? throw new \App\Core\ValidationError('Das Schlagwort gibt es nicht.');
+        Db::tx(static function () use ($t, $id): void {
+            Db::run('DELETE FROM article_tags WHERE tag_id = :id', ['id' => $id]);
+            Db::run('DELETE FROM tags WHERE id = :id', ['id' => $id]);
+            self::renameInDrafts((string)$t['slug'], null);
+            Audit::log('tag_delete', 'tag:' . $id, (string)$t['name']);
+        });
+    }
+
+    /** Schlagwort in den Entwürfen (articles.draft_json) ersetzen bzw. entfernen. */
+    private static function renameInDrafts(string $oldSlug, ?string $new): void
+    {
+        foreach (Db::all('SELECT id, draft_json FROM articles WHERE draft_json IS NOT NULL') as $a) {
+            $d = json_decode((string)$a['draft_json'], true);
+            if (!is_array($d) || !is_array($d['tags'] ?? null)) {
+                continue;
+            }
+            $changed = false;
+            $tags = [];
+            foreach ($d['tags'] as $tag) {
+                if (slugify((string)$tag, 90) === $oldSlug) {
+                    $changed = true;
+                    if ($new !== null) { $tags[] = $new; }
+                } else {
+                    $tags[] = $tag;
+                }
+            }
+            if ($changed) {
+                $d['tags'] = self::normalize($tags);
+                Db::run('UPDATE articles SET draft_json = :j WHERE id = :id', ['j' => json_encode($d, JSON_UNESCAPED_UNICODE), 'id' => $a['id']]);
+            }
+        }
     }
 }

@@ -20,6 +20,7 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
   (`Markdown::terminals`, Beschriftung/Zeilennummern nur in Attributen), Farben im Frontend über `highlight.bundle.js` (KbCode, lädt `app.js`).
 - draw.io (Wunsch 16): `embed.diagrams.net` im Fenster (`admin.js` `openDrawio`, Herkunft prüfen), PNG mit Zeichnung (xmlpng) in `/media`,
   Markdown `{.drawio}`; CSP `frame-src` nur unter `/admin`, Besucher laden draw.io nie.
+- Schlagworte: `Tags::sync` führt die Schreibweise nach (B2); Backend «Schlagworte» = `Tags::rename` (zusammenführen, Entwürfe, Weiterleitung) und `Tags::delete`.
 - Kurzbeschreibung (`summary`) nur in Übersichten und `<meta description>`, nie oben im Beitrag (Wunsch 17, Fehler B1).
 - Design Hell/Dunkel: Standard hell (Vorgabe Urs), dunkel nur gewählt – `theme.js` (synchron im `<head>`, `localStorage kb-theme`
   = `dark`) + `theme_toggle()`; dunkle Farben in `app.css` nur unter `[data-theme="dark"]`, kein `prefers-color-scheme`.
@@ -56,4 +57,4 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 php tests/acceptance.php     # MySQL/MariaDB nötig (Standard: Benutzer kb/kbtest, Root ohne Passwort zum Anlegen von kb_test)
 ```
 
-Erwartet: alle Prüfungen grün (aktuell 234, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.
+Erwartet: alle Prüfungen grün (aktuell 240, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.

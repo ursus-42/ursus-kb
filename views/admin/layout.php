@@ -14,6 +14,7 @@ $items = [
     ['/admin', 'Übersicht', 'home', true, 0],
     ['/admin/beitraege', 'Beiträge', 'doc', true, $drafts],
     ['/admin/kategorien', 'Kategorien', 'folder', true, 0],
+    ['/admin/schlagworte', 'Schlagworte', 'tag', true, 0],
     ['/admin/bausteine', 'Bausteine', 'puzzle', true, 0],
     ['/admin/bilder', 'Bilder', 'image', true, 0],
     ['/admin/kommentare', 'Kommentare', 'chat', true, $pendingC],
