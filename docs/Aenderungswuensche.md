@@ -4,6 +4,7 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 17 | 21.12.2026 | **Einleitung und Haupttext im Editor trennen:** klar erkennbar, was Einleitung und was Haupttext ist. Vorschlag: das Feld «Kurzbeschreibung» wird zur «Einleitung» – mehrzeiliges Feld direkt über dem Editor, im Stil der Einleitung (grösser, grau) wie auf der Seite; Hinweis «erscheint oben im Beitrag, in Listen und Suchmaschinen»; Warnung, wenn der Haupttext mit demselben Text beginnt (verhindert B1). | aufgenommen |
 
 ## Erledigt
 
