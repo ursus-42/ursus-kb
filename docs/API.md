@@ -46,7 +46,7 @@ Für Programme wie Claude: Beiträge als **Entwurf** anlegen und ändern, Bilder
 }
 ```
 
-- `summary`: Kurzbeschreibung (1–2 Sätze) – erscheint nur in Übersichten und für Suchmaschinen, nicht im Beitrag; den Inhalt also nicht mit demselben Satz beginnen.
+- `summary`: Kurzbeschreibung (1–2 Sätze) – erscheint nur in Übersichten und für Suchmaschinen, nicht im Beitrag. Die Einleitung gehört deshalb in den Inhalt (`body`).
 - `categories`: IDs oder Slugs. Veröffentlichen braucht mindestens eine Kategorie.
 - `slug` optional (sonst aus dem Titel). Wird die Adresse eines veröffentlichten Beitrags geändert, leitet die alte weiter.
 - Bei PUT nur die Felder schicken, die sich ändern.
