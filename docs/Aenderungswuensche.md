@@ -4,6 +4,7 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 19 | 21.12.2026 | **Alte Version ansehen und wiederherstellen:** im Backend beim Beitrag in der Versionsliste je Version «Ansehen» (Leseansicht wie auf der Seite, mit Titel, Einleitung, Datum, Person) und «Vergleichen» mit der aktuellen Fassung (Änderungen farbig markiert) sowie «Wiederherstellen». Wiederherstellen legt die alte Fassung als **Entwurf** an (nichts geht verloren, die heutige Fassung bleibt als Version erhalten); veröffentlicht wird wie immer über «Veröffentlichen» → neue Versionsnummer. Audit-Eintrag. Nur Redaktion, Besucher sehen keine alten Versionen. | aufgenommen |
 | 18 | 21.12.2026 | **«Unterthema» → «Thema / Themen»:** auf den Kacheln der Startseite «20 Beiträge · 3 Themen» (Einzahl «1 Thema») statt «Unterthemen»; ebenso der Zwischentitel «Unterthemen» auf der Kategorieseite → «Themen». | aufgenommen |
 | 17 | 21.12.2026 | **Einleitung und Haupttext im Editor trennen:** klar erkennbar, was Einleitung und was Haupttext ist. Vorschlag: das Feld «Kurzbeschreibung» wird zur «Einleitung» – mehrzeiliges Feld direkt über dem Editor, im Stil der Einleitung (grösser, grau) wie auf der Seite; Hinweis «erscheint oben im Beitrag, in Listen und Suchmaschinen»; Warnung, wenn der Haupttext mit demselben Text beginnt (verhindert B1). | aufgenommen |
 
