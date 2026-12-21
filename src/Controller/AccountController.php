@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Audit;
 use App\Core\Auth;
 use App\Core\Db;
 use App\Core\Redirect;
@@ -24,6 +25,7 @@ final class AccountController
         $r->post('/konto/bestaetigen', [self::class, 'confirm']);
         $r->post('/konto/abmelden', [self::class, 'logout']);
         $r->post('/konto/name', [self::class, 'rename']);
+        $r->post('/konto/loeschen', [self::class, 'delete']);
     }
 
     public static function show(Request $r): void
@@ -86,6 +88,27 @@ final class AccountController
         Db::run('UPDATE users SET name = :n WHERE id = :id', ['n' => $name, 'id' => $u['id']]);
         Session::flash('ok', 'Gespeichert.');
         throw new Redirect('/konto');
+    }
+
+    /** Konto samt eigenen Kommentaren löschen (Änderungswunsch 22). */
+    public static function delete(Request $r): void
+    {
+        $u = Auth::user();
+        if ($u === null || $u['role'] !== 'customer') {
+            throw new Redirect('/konto');
+        }
+        if ($r->input('confirm') !== '1') {
+            throw new ValidationError('Bitte bestätigen Sie, dass Konto und Kommentare gelöscht werden sollen.');
+        }
+        Db::tx(static function () use ($u): void {
+            Db::run('DELETE FROM comments WHERE user_id = :u OR email = :e', ['u' => $u['id'], 'e' => $u['email']]);
+            Db::run('DELETE FROM email_codes WHERE email = :e', ['e' => $u['email']]);
+            Db::run('DELETE FROM users WHERE id = :u AND role = \'customer\'', ['u' => $u['id']]);
+            Audit::log('account_delete', 'user:' . $u['id'], 'Konto selbst gelöscht');
+        });
+        Auth::logout();
+        Session::flash('ok', 'Ihr Konto und Ihre Kommentare wurden gelöscht.');
+        throw new Redirect('/');
     }
 
     public static function logout(Request $r): void

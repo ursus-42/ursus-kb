@@ -12,6 +12,7 @@
       <div><label for="s5">Kontakt-Link</label><input id="s5" name="contact_url" value="<?= $s('contact_url') ?>" placeholder="https://…"></div>
       <div><label for="s6">Beschriftung Kontakt</label><input id="s6" name="contact_label" value="<?= $s('contact_label') ?>"></div>
       <div><label for="s7">Datenschutz-Link</label><input id="s7" name="privacy_url" value="<?= $s('privacy_url') ?>" placeholder="https://…"></div>
+      <div><label for="s7b">Impressum-Link</label><input id="s7b" name="imprint_url" value="<?= $s('imprint_url') ?>" placeholder="https://…"></div>
       <div><label for="s8">Logo (PNG/JPG/WebP)</label><input id="s8" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
         <?php if (setting('logo_media') !== ''): ?><label class="check"><input type="checkbox" name="logo_remove" value="1"> Logo entfernen</label><?php endif ?>
         <label class="check"><input type="checkbox" name="brand_show_name" value="1"<?= setting('brand_hide_name') === '1' ? '' : ' checked' ?>> Titel neben dem Logo anzeigen</label></div>
@@ -25,6 +26,10 @@
     </div>
     <label class="check"><input type="checkbox" name="comments_enabled" value="1"<?= $chk('comments_enabled') ?>> Kommentare erlauben</label>
     <label class="check"><input type="checkbox" name="comments_moderated" value="1"<?= $chk('comments_moderated') ?>> Kommentare erst nach Freischaltung anzeigen</label>
+    <label for="s12">Hinweis unter jedem Beitrag <span class="muted small">(leer = keiner)</span></label>
+    <textarea id="s12" name="article_disclaimer" rows="3" maxlength="1000"><?= $s('article_disclaimer') ?></textarea>
+    <label for="s13">Kommentarregeln beim Formular <span class="muted small">(leer = keine)</span></label>
+    <textarea id="s13" name="comment_rules" rows="3" maxlength="1000"><?= $s('comment_rules') ?></textarea>
     <label for="s11">Benachrichtigung bei neuen Kommentaren an</label><input id="s11" type="email" name="notify_email" value="<?= $s('notify_email') ?>">
   </section>
   <section class="card form">

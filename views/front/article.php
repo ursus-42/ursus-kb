@@ -32,6 +32,9 @@ $a = $article;
       <?php if ((int)$a['ai_revised'] === 1): ?>
         <p class="ai-note"><small><?= e(setting('ai_note') ?: '(Mit KI überarbeitet)') ?></small></p>
       <?php endif ?>
+      <?php if (setting('article_disclaimer') !== ''): ?>
+        <p class="disclaimer"><?= icon('info') ?> <small><?= e(setting('article_disclaimer')) ?></small></p>
+      <?php endif ?>
 
       <footer class="article-foot">
         <?php if ($categories !== []): ?>
@@ -70,6 +73,7 @@ $a = $article;
             <?= csrf_field() ?>
             <input type="hidden" name="back" value="<?= e('/beitrag/' . $a['slug'] . '#kommentare') ?>">
             <h3>Kommentar schreiben</h3>
+            <?php if (setting('comment_rules') !== ''): ?><p class="comment-rules small"><?= e(setting('comment_rules')) ?></p><?php endif ?>
             <?php if ($user !== null): ?>
               <p class="muted">Sie schreiben als <strong><?= e($user['name']) ?></strong>.</p>
             <?php else: ?>

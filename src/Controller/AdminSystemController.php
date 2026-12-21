@@ -172,7 +172,7 @@ final class AdminSystemController
     // ---- Einstellungen ----
 
     private const SETTING_FIELDS = [
-        'site_name', 'site_tagline', 'company', 'footer_text', 'contact_url', 'contact_label', 'privacy_url',
+        'site_name', 'site_tagline', 'company', 'footer_text', 'contact_url', 'contact_label', 'privacy_url', 'imprint_url', 'article_disclaimer', 'comment_rules',
         'mail_from', 'mail_from_name', 'mail_transport', 'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user',
         'notify_email', 'review_months', 'ai_note',
     ];
@@ -191,7 +191,7 @@ final class AdminSystemController
             if ($f === 'site_name' && $v === '') {
                 throw new ValidationError('Bitte einen Namen für die Seite angeben.');
             }
-            if (in_array($f, ['contact_url', 'privacy_url'], true) && $v !== '' && !preg_match('#^(https?://|/)#', $v)) {
+            if (in_array($f, ['contact_url', 'privacy_url', 'imprint_url'], true) && $v !== '' && !preg_match('#^(https?://|/)#', $v)) {
                 throw new ValidationError('Adressen müssen mit https:// oder / beginnen.');
             }
             if (in_array($f, ['mail_from', 'notify_email'], true) && $v !== '' && !filter_var($v, FILTER_VALIDATE_EMAIL)) {

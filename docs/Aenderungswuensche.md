@@ -4,14 +4,14 @@
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
-| 23 | 21.12.2026 | **Haftungs- und Kommentarhinweis:** kurzer Haftungsausschluss für Anleitungen (unter jedem Beitrag, klein) und Kommentarregeln beim Kommentarformular; beide Texte in den Einstellungen änderbar, leer = ausgeblendet; Vorschlagstexte in den Standardwerten. | aufgenommen |
-| 22 | 21.12.2026 | **Konto selbst löschen:** unter «Mein Konto» Knopf «Konto löschen» (mit Bestätigung) – löscht Konto und eigene Kommentare, meldet ab, Audit-Eintrag (Recht auf Löschung nach DSG). | aufgenommen |
-| 21 | 21.12.2026 | **Impressum-Link im Fuss:** neue Einstellung «Impressum-Link» (wie «Datenschutz-Link»), im Fuss neben Datenschutz und Kontakt. | aufgenommen |
 
 ## Erledigt
 
 | Nr. | Datum | Wunsch | Stand |
 | --- | --- | --- | --- |
+| 23 | 21.12.2026 | **Haftungs- und Kommentarhinweis:** kurzer Haftungsausschluss für Anleitungen (unter jedem Beitrag, klein) und Kommentarregeln beim Kommentarformular; beide Texte in den Einstellungen änderbar, leer = ausgeblendet; Vorschlagstexte in den Standardwerten. | erledigt (2026.12.1010) |
+| 22 | 21.12.2026 | **Konto selbst löschen:** unter «Mein Konto» Knopf «Konto löschen» (mit Bestätigung) – löscht Konto und eigene Kommentare, meldet ab, Audit-Eintrag (Recht auf Löschung nach DSG). | erledigt (2026.12.1010) |
+| 21 | 21.12.2026 | **Impressum-Link im Fuss:** neue Einstellung «Impressum-Link» (wie «Datenschutz-Link»), im Fuss neben Datenschutz und Kontakt. | erledigt (2026.12.1010) |
 | 20 | 21.12.2026 | **Filter bei der Kategorienwahl im Beitrag:** über der Liste ein Suchfeld «Kategorie filtern …»; beim Tippen bleiben passende Kategorien samt ihren übergeordneten Kategorien sichtbar (Treffer hervorgehoben), Gross/Klein und Umlaute egal. Dazu oben die gewählten Kategorien als Chips (mit ×, auch bei aktivem Filter sichtbar), Liste mit fester Höhe und eigenem Scrollbalken; Hauptkategorien auf- und zuklappbar. | erledigt (2026.12.1008) |
 | 19 | 21.12.2026 | **Alte Version ansehen und wiederherstellen:** im Backend beim Beitrag in der Versionsliste je Version «Ansehen» (Leseansicht wie auf der Seite, mit Titel, Einleitung, Datum, Person) und «Vergleichen» mit der aktuellen Fassung (Änderungen farbig markiert) sowie «Wiederherstellen». Wiederherstellen legt die alte Fassung als **Entwurf** an (nichts geht verloren, die heutige Fassung bleibt als Version erhalten); veröffentlicht wird wie immer über «Veröffentlichen» → neue Versionsnummer. Audit-Eintrag. Nur Redaktion, Besucher sehen keine alten Versionen. | erledigt (2026.12.1008) |
 | 18 | 21.12.2026 | **«Unterthema» → «Thema / Themen»:** auf den Kacheln der Startseite «20 Beiträge · 3 Themen» (Einzahl «1 Thema») statt «Unterthemen»; ebenso der Zwischentitel «Unterthemen» auf der Kategorieseite → «Themen». | erledigt (2026.12.1008) |

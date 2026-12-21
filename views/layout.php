@@ -59,6 +59,7 @@ $pageTitle = isset($title) && $title !== $site ? $title . ' – ' . $site : $sit
     <span class="footer-links">
       <?php if (setting('contact_url') !== ''): ?><a href="<?= e(setting('contact_url')) ?>"><?= e(setting('contact_label') ?: 'Kontakt') ?></a><?php endif ?>
       <?php if (setting('privacy_url') !== ''): ?><a href="<?= e(setting('privacy_url')) ?>">Datenschutz</a><?php endif ?>
+      <?php if (setting('imprint_url') !== ''): ?><a href="<?= e(setting('imprint_url')) ?>">Impressum</a><?php endif ?>
     </span>
   </div>
 </footer>

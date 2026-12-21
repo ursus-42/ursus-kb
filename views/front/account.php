@@ -44,5 +44,14 @@
     </div>
   <?php endforeach ?>
   <form method="post" action="<?= url('/konto/abmelden') ?>"><?= csrf_field() ?><button class="btn" type="submit"><?= icon('logout') ?> Abmelden</button></form>
+  <details class="card danger-zone">
+    <summary>Konto löschen</summary>
+    <form class="form" method="post" action="<?= url('/konto/loeschen') ?>" data-confirm="Konto und alle Ihre Kommentare endgültig löschen?">
+      <?= csrf_field() ?>
+      <p>Ihr Konto und alle Ihre Kommentare werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</p>
+      <label class="check"><input type="checkbox" name="confirm" value="1" required> Ja, Konto und Kommentare löschen</label>
+      <button class="btn btn-danger" type="submit">Konto endgültig löschen</button>
+    </form>
+  </details>
 <?php endif ?>
 </section>

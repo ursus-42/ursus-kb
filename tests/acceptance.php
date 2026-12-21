@@ -18,6 +18,7 @@ $dbHost = getenv('KB_TEST_HOST') ?: 'localhost';
 
 $pass = 0;
 $fail = 0;
+function setting_val(callable $val, string $k): string { return (string)$val('SELECT value FROM settings WHERE name = ?', [$k]); }
 function check(string $name, bool $ok, string $info = ''): void
 {
     global $pass, $fail;
@@ -641,6 +642,17 @@ for ($i = 0; $i < 6; $i++) {
     (new Client($base))->post('/konto/code', ['email' => 'flood@example.ch', 'name' => 'F'], '/konto');
 }
 check('Höchstens 5 Codes pro Stunde', (int)$val("SELECT COUNT(*) FROM email_codes WHERE email='flood@example.ch'") === 5);
+// Änderungswunsch 22: Konto selbst löschen
+$c->post('/beitrag/mailpostfach-gehackt/kommentar', ['body' => 'Kommentar von Carla'], '/beitrag/mailpostfach-gehackt');
+check('Kundin hat einen Kommentar', (int)$val("SELECT COUNT(*) FROM comments WHERE email='carla@example.ch'") === 1);
+check('«Konto löschen» unter Mein Konto', str_contains($c->get('/konto')['body'], '/konto/loeschen'));
+$c->post('/konto/loeschen', [], '/konto');
+check('Ohne Bestätigung nichts gelöscht', (int)$val("SELECT COUNT(*) FROM users WHERE email='carla@example.ch'") === 1);
+$c->post('/konto/loeschen', ['confirm' => '1'], '/konto');
+check('Konto samt Kommentaren und Codes gelöscht', (int)$val("SELECT COUNT(*) FROM users WHERE email='carla@example.ch'") === 0
+    && (int)$val("SELECT COUNT(*) FROM comments WHERE email='carla@example.ch'") === 0 && (int)$val("SELECT COUNT(*) FROM email_codes WHERE email='carla@example.ch'") === 0
+    && (int)$val("SELECT COUNT(*) FROM audit_log WHERE action='account_delete'") === 1);
+check('Danach abgemeldet, auch das Merk-Cookie gilt nicht mehr', !str_contains($c->get('/konto')['body'], 'Mein Konto') && !str_contains($c2->get('/konto')['body'], 'Mein Konto'));
 
 // ---------- Bausteine: Zirkel ----------
 section('Bausteine');
@@ -723,6 +735,9 @@ check('Alte phpMyFAQ-Adresse leitet weiter', $r['status'] === 301 && str_ends_wi
 
 // ---------- Einstellungen ----------
 section('Einstellungen');
+$r = $pub->get('/beitrag/mailpostfach-gehackt');
+check('Vorgabe: Haftungshinweis unter dem Beitrag und Kommentarregeln', str_contains($r['body'], 'class="disclaimer"') && str_contains($r['body'], 'Anwendung erfolgt auf eigenes Risiko')
+    && str_contains($r['body'], 'class="comment-rules small"'));
 $admin->post('/admin/einstellungen', ['site_name' => 'Ursus Hilfe-Center', 'site_tagline' => 'Wie können wir Ihnen helfen?', 'review_months' => '12', 'ai_note' => '(Mit KI überarbeitet)',
     'mail_transport' => 'smtp', 'smtp_host' => 'smtp.example.ch', 'smtp_pass' => 'smtp-geheim', 'comments_enabled' => '1', 'comments_moderated' => '1'], '/admin/einstellungen');
 $r = $pub->get('/');
@@ -730,6 +745,13 @@ check('Name und Frage übernommen', str_contains($r['body'], 'Ursus Hilfe-Center
 check('SMTP-Passwort verschlüsselt', !str_contains((string)$val("SELECT value FROM settings WHERE name='smtp_pass'"), 'smtp-geheim'));
 $admin->post('/admin/einstellungen', ['site_name' => 'Ursus Hilfe-Center', 'review_months' => '12', 'mail_transport' => 'mail', 'comments_enabled' => '1', 'comments_moderated' => '1'], '/admin/einstellungen');
 check('Leeres Passwortfeld lässt es unverändert', (string)$val("SELECT value FROM settings WHERE name='smtp_pass'") !== '');
+$admin->post('/admin/einstellungen', ['site_name' => 'Ursus Hilfe-Center', 'review_months' => '12', 'mail_transport' => 'mail', 'comments_enabled' => '1', 'comments_moderated' => '1',
+    'privacy_url' => 'https://www.example.ch/datenschutz', 'imprint_url' => 'https://www.example.ch/impressum', 'article_disclaimer' => 'Eigener Hinweis.', 'comment_rules' => ''], '/admin/einstellungen');
+$r = $pub->get('/beitrag/mailpostfach-gehackt');
+check('Impressum- und Datenschutz-Link im Fuss', str_contains($r['body'], 'href="https://www.example.ch/impressum">Impressum<') && str_contains($r['body'], '>Datenschutz<'));
+check('Hinweistexte änderbar, leer = ausgeblendet', str_contains($r['body'], 'Eigener Hinweis.') && !str_contains($r['body'], 'comment-rules'));
+$r = $admin->post('/admin/einstellungen', ['site_name' => 'Ursus Hilfe-Center', 'imprint_url' => 'javascript:alert(1)'], '/admin/einstellungen');
+check('Impressum-Link nur mit https:// oder /', setting_val($val, 'imprint_url') === 'https://www.example.ch/impressum');
 // Eigenes Bild für Kategorien (Änderungswunsch 14)
 $catFile = $tmp . '/kat.png';
 file_put_contents($catFile, $png);

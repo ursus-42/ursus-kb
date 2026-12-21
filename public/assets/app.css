@@ -529,3 +529,10 @@ details.bulk summary { cursor: pointer; color: var(--brand-2); }
 .catpick-chip button { background: none; border: 0; cursor: pointer; padding: 0 0 0 .3rem; color: var(--muted); font-size: 1rem; line-height: 1; }
 .inline-form { display: flex; gap: .4rem; align-items: center; }
 .inline-form input { flex: 1; min-width: 10rem; }
+
+/* Hinweis unter dem Beitrag, Kommentarregeln, Konto löschen (Wünsche 22, 23) */
+.disclaimer { display: flex; gap: .4rem; align-items: flex-start; color: var(--muted); margin: .5rem 0 0; line-height: 1.4; }
+.disclaimer svg { flex: 0 0 auto; width: 1rem; height: 1rem; margin-top: .1rem; }
+.comment-rules { color: var(--muted); margin-top: -.25rem; }
+.danger-zone { margin-top: 2rem; }
+.danger-zone summary { cursor: pointer; color: var(--muted); }

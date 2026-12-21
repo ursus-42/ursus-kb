@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2026.12.1010
+
+- Impressum-Link im Fuss (neue Einstellung, wie der Datenschutz-Link) (Änderungswunsch 21).
+- Kundinnen und Kunden können unter «Mein Konto» ihr Konto samt eigenen Kommentaren selbst löschen (Wunsch 22).
+- Kurzer Haftungshinweis unter jedem Beitrag und Kommentarregeln beim Kommentarformular; beide Texte unter
+  Einstellungen → «Inhalte und Kommentare» änderbar, leer = ausgeblendet (Wunsch 23).
+
 ## 2026.12.1009
 
 - Schlagworte übernehmen beim Veröffentlichen die neue Schreibweise, z. B. «outlook» → «Outlook» (Fehler B2).

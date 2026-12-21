@@ -5,5 +5,5 @@ namespace App;
 
 final class Version
 {
-    public const VERSION = '2026.12.1009';
+    public const VERSION = '2026.12.1010';
 }
