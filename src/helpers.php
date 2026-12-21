@@ -156,3 +156,18 @@ function category_visual(array $c, string $class = 'cat-icon'): string
     }
     return '<span class="' . $class . '" aria-hidden="true">' . ($c['icon'] !== '' ? e($c['icon']) : icon('folder')) . '</span>';
 }
+
+
+/** Kurze Gerätebezeichnung aus dem User-Agent («Firefox auf Windows»). */
+function device_label(string $ua): string
+{
+    $b = match (true) {
+        str_contains($ua, 'Edg/') => 'Edge', str_contains($ua, 'Firefox/') => 'Firefox', str_contains($ua, 'Chrome/') => 'Chrome',
+        str_contains($ua, 'Safari/') => 'Safari', default => 'Browser',
+    };
+    $o = match (true) {
+        str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iOS', str_contains($ua, 'Android') => 'Android',
+        str_contains($ua, 'Windows') => 'Windows', str_contains($ua, 'Mac OS X') => 'macOS', str_contains($ua, 'Linux') => 'Linux', default => '',
+    };
+    return $o !== '' ? $b . ' auf ' . $o : $b;
+}

@@ -10,6 +10,8 @@ namespace App\Core;
 final class Auth
 {
     public const REMEMBER_COOKIE = 'kb_remember';
+    public const STAFF_COOKIE = 'kb_staff';
+    public const STAFF_REMEMBER_DAYS = 90;
     public const STAFF_IDLE = 7200;
     private const MAX_FAILS = 5;
     private const LOCK_MIN = 15;
@@ -105,7 +107,9 @@ final class Auth
         $_SESSION['uid'] = (int)$u['id'];
         $_SESSION['seen'] = time();
         Db::run('UPDATE users SET last_login_at = NOW(), failed_logins = 0, locked_until = NULL WHERE id = :id', ['id' => $u['id']]);
-        if ($remember && $u['role'] === 'customer') {
+        if ($remember && $u['role'] !== 'customer') {
+            self::rememberStaff($u);
+        } elseif ($remember && $u['role'] === 'customer') {
             $tok = Crypto::token();
             Db::insert('remember_tokens', ['user_id' => $u['id'], 'token_hash' => hash('sha256', $tok), 'expires_at' => date('Y-m-d H:i:s', time() + 90 * 86400)]);
             setcookie(self::REMEMBER_COOKIE, $tok, [
@@ -116,8 +120,86 @@ final class Auth
         self::reset();
     }
 
+    /** Redaktion: gemerkte Anmeldung anlegen (nur nach vollständiger Anmeldung mit zweitem Faktor bzw. Passkey). */
+    private static function rememberStaff(array $u, ?string $expires = null): void
+    {
+        $tok = Crypto::token();
+        $exp = $expires ?? date('Y-m-d H:i:s', time() + self::STAFF_REMEMBER_DAYS * 86400);
+        Db::insert('remember_tokens', [
+            'user_id' => $u['id'], 'kind' => 'staff', 'token_hash' => hash('sha256', $tok), 'expires_at' => $exp,
+            'created_at' => Db::now(), 'last_used_at' => Db::now(), 'user_agent' => mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200),
+        ]);
+        setcookie(self::STAFF_COOKIE, $tok, [
+            'expires' => (int)strtotime($exp), 'path' => (Request::basePath() ?: '') . '/',
+            'secure' => (new Request())->isSecure(), 'httponly' => true, 'samesite' => 'Lax',
+        ]);
+        if ($expires === null) {
+            Audit::log('login_remember', 'user:' . $u['id'], self::STAFF_REMEMBER_DAYS . ' Tage auf diesem Gerät');
+        }
+    }
+
+    /**
+     * Redaktion: Anmeldung aus dem gemerkten Gerät wieder aufnehmen (früh im Ablauf, vor jeder Ausgabe).
+     * Das Token wird bei jeder Nutzung ersetzt; das alte gilt noch 60 Sekunden (parallele Aufrufe).
+     */
+    public static function resumeStaff(): void
+    {
+        if ((int)($_SESSION['uid'] ?? 0) > 0 && time() - (int)($_SESSION['seen'] ?? 0) <= self::STAFF_IDLE) {
+            return;
+        }
+        $cookie = (string)($_COOKIE[self::STAFF_COOKIE] ?? '');
+        if ($cookie === '') {
+            return;
+        }
+        $row = Db::one(
+            "SELECT t.id AS tid, t.expires_at AS texp, u.* FROM remember_tokens t JOIN users u ON u.id = t.user_id
+             WHERE t.token_hash = :h AND t.kind = 'staff' AND t.expires_at > NOW() AND u.active = 1 AND u.role IN ('admin','editor')",
+            ['h' => hash('sha256', $cookie)]
+        );
+        if ($row === null) {
+            setcookie(self::STAFF_COOKIE, '', ['expires' => time() - 3600, 'path' => (Request::basePath() ?: '') . '/']);
+            return;
+        }
+        Db::run('UPDATE remember_tokens SET expires_at = LEAST(expires_at, DATE_ADD(NOW(), INTERVAL 60 SECOND)) WHERE id = :id', ['id' => $row['tid']]);
+        Session::regenerate();
+        $_SESSION['uid'] = (int)$row['id'];
+        $_SESSION['seen'] = time();
+        self::rememberStaff($row, (string)$row['texp']);
+        self::reset();
+    }
+
+    /** Gemerkte Anmeldungen der Redaktion: Liste für das Profil. @return list<array> */
+    public static function staffDevices(int $userId): array
+    {
+        $cur = hash('sha256', (string)($_COOKIE[self::STAFF_COOKIE] ?? ''));
+        $rows = Db::all("SELECT id, token_hash, created_at, last_used_at, expires_at, user_agent FROM remember_tokens
+            WHERE user_id = :u AND kind = 'staff' AND expires_at > DATE_ADD(NOW(), INTERVAL 60 SECOND) ORDER BY last_used_at DESC", ['u' => $userId]);
+        foreach ($rows as &$r) {
+            $r['current'] = hash_equals((string)$r['token_hash'], $cur);
+            unset($r['token_hash']);
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /** Gemerkte Anmeldungen beenden: eine (tokenId) oder alle eines Benutzers. */
+    public static function revokeRemembered(int $userId, ?int $tokenId = null, string $why = ''): void
+    {
+        if ($tokenId !== null) {
+            Db::run('DELETE FROM remember_tokens WHERE id = :id AND user_id = :u', ['id' => $tokenId, 'u' => $userId]);
+        } else {
+            Db::run('DELETE FROM remember_tokens WHERE user_id = :u', ['u' => $userId]);
+        }
+        Audit::log('remember_revoke', 'user:' . $userId, ($tokenId !== null ? 'ein Gerät' : 'alle Geräte') . ($why !== '' ? ' – ' . $why : ''));
+    }
+
     public static function logout(): void
     {
+        $staff = (string)($_COOKIE[self::STAFF_COOKIE] ?? '');
+        if ($staff !== '') {
+            Db::run('DELETE FROM remember_tokens WHERE token_hash = :h', ['h' => hash('sha256', $staff)]);
+            setcookie(self::STAFF_COOKIE, '', ['expires' => time() - 3600, 'path' => (Request::basePath() ?: '') . '/']);
+        }
         $cookie = (string)($_COOKIE[self::REMEMBER_COOKIE] ?? '');
         if ($cookie !== '') {
             Db::run('DELETE FROM remember_tokens WHERE token_hash = :h', ['h' => hash('sha256', $cookie)]);

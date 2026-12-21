@@ -6,6 +6,9 @@
 - Kundinnen und Kunden können unter «Mein Konto» ihr Konto samt eigenen Kommentaren selbst löschen (Wunsch 22).
 - Kurzer Haftungshinweis unter jedem Beitrag und Kommentarregeln beim Kommentarformular; beide Texte unter
   Einstellungen → «Inhalte und Kommentare» änderbar, leer = ausgeblendet (Wunsch 23).
+- Redaktion: «90 Tage auf diesem Gerät angemeldet bleiben» bei der Anmeldung (Passwort + Faktor bzw. Passkey); Cookie
+  `kb_staff` wird bei jeder Nutzung erneuert. Profil «Angemeldete Geräte» mit Abmelden einzeln/alle; Abmelden,
+  Passwortwechsel und Sperren beenden gemerkte Anmeldungen (Wunsch 24, Migration 003).
 
 ## 2026.12.1009
 

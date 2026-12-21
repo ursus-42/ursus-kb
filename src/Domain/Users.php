@@ -78,6 +78,9 @@ final class Users
         }
         Db::run('UPDATE users SET active = :a WHERE id = :id', ['a' => $active ? 1 : 0, 'id' => $id]);
         if (!$active) {
+            Auth::revokeRemembered($id, null, 'Konto gesperrt');
+        }
+        if (!$active) {
             Db::run('DELETE FROM remember_tokens WHERE user_id = :id', ['id' => $id]);
         }
         Audit::log($active ? 'user_unlock' : 'user_lock', 'user:' . $id);
@@ -97,6 +100,7 @@ final class Users
         Auth::validatePassword($pw, $pw2);
         Db::run('UPDATE users SET password_hash = :h WHERE id = :id', ['h' => password_hash($pw, PASSWORD_DEFAULT), 'id' => $id]);
         Audit::log('user_password', 'user:' . $id);
+        Auth::revokeRemembered($id, null, 'Passwort geändert');
     }
 
     /** @return list<array<string,mixed>> */

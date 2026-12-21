@@ -422,7 +422,9 @@
         o.challenge = b64uToBuf(o.challenge);
         return navigator.credentials.get({ publicKey: o });
       }).then(function (c) {
+        var rem = document.querySelector('[data-remember]');
         return post(btn.getAttribute('data-passkey-verify'), {
+          remember: !!(rem && rem.checked),
           id: c.id,
           response: {
             clientDataJSON: bufToB64u(c.response.clientDataJSON),

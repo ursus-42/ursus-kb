@@ -38,6 +38,8 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 - Rollen: `admin` (alles), `editor` (Inhalte, Kommentare), `customer` (nur Kommentare/Konto, nie Backend).
 - Anmeldung Redaktion: Passwort + TOTP oder Passkey (`Core\WebAuthn`, eigene Umsetzung ES256/RS256, Attestation none);
   Faktor bei erster Anmeldung Pflicht. Kunden: Code per Mail (`Domain\EmailCodes`).
+  «90 Tage angemeldet bleiben» Redaktion: Cookie `kb_staff`, `remember_tokens.kind = 'staff'`, `Auth::resumeStaff` (in `App`, rotiert),
+  Geräteliste im Profil; `Auth::revokeRemembered` bei Abmelden, Passwortwechsel, Sperre.
 - Rechtliches (Wünsche 21–23): Einstellungen `imprint_url`, `article_disclaimer`, `comment_rules` (leer = aus); Kunden löschen ihr Konto selbst (`/konto/loeschen`, Kommentare und Codes mit).
 - Aufrufzähler `Domain\Views`: pro Sitzung höchstens alle 30 Min., ohne Bots/Redaktion, keine IP-Adressen.
 - Updater `Domain\Updater`: GitHub-Release `ursus-kb-<ver>.zip` + `.sha256` (+ `.sig` Ed25519, wenn `UpdateKey::PUBLIC_KEY`
@@ -58,4 +60,4 @@ Wissensdatenbank, keine Marke/Logos. `config.php` und `storage/` nie committen.
 php tests/acceptance.php     # MySQL/MariaDB nötig (Standard: Benutzer kb/kbtest, Root ohne Passwort zum Anlegen von kb_test)
 ```
 
-Erwartet: alle Prüfungen grün (aktuell 249, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.
+Erwartet: alle Prüfungen grün (aktuell 260, inkl. Passkey mit Playwright/Chromium, falls vorhanden). Neue Funktionen bekommen eine Prüfung.

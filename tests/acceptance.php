@@ -280,6 +280,39 @@ $r = $admin->post('/admin/login/faktor', ['code' => totp($secret, 1)], '/admin/l
 check('Anmeldung mit TOTP', str_ends_with($r['location'], '/admin'));
 check('Fehlversuche zurückgesetzt', (int)$val("SELECT failed_logins FROM users WHERE email='admin@example.ch'") === 0);
 
+// Wunsch 24: 90 Tage angemeldet bleiben (Redaktion)
+$rm = new Client($base);
+$rm->get('/admin/login');
+check('Häkchen auf der Anmeldeseite', str_contains($rm->get('/admin/login')['body'], '90 Tage auf diesem Gerät angemeldet bleiben'));
+$rm->post('/admin/login', ['email' => 'admin@example.ch', 'password' => 'Sehr-geheim-2026!', 'remember' => '1'], '/admin/login');
+$r = $rm->post('/admin/login/faktor', ['code' => $codes[2]], '/admin/login/faktor');
+check('Anmeldung mit «angemeldet bleiben»', str_ends_with((string)$r['location'], '/admin'));
+$tok1 = $rm->cookies['kb_staff'] ?? '';
+check('Cookie kb_staff gesetzt', $tok1 !== '');
+check('Gemerkte Anmeldung im Protokoll', (int)$val("SELECT COUNT(*) FROM audit_log WHERE action = 'login_remember'") === 1);
+$dev = new Client($base);
+$dev->cookies['kb_staff'] = $tok1;
+$r = $dev->get('/admin');
+check('Neue Sitzung ohne Passwort über das Cookie', $r['status'] === 200 && str_contains($r['body'], 'Übersicht'));
+check('Cookie wird bei Nutzung erneuert', ($dev->cookies['kb_staff'] ?? '') !== '' && ($dev->cookies['kb_staff'] ?? '') !== $tok1);
+$r = $dev->get('/admin/profil');
+check('Profil zeigt «Angemeldete Geräte»', str_contains($r['body'], 'Angemeldete Geräte') && str_contains($r['body'], 'dieses Gerät'));
+$old = new Client($base);
+$old->cookies['kb_staff'] = 'x' . substr($tok1, 1);
+check('Gefälschtes Cookie gilt nicht', $old->get('/admin')['status'] === 303);
+$noRem = new Client($base);
+$noRem->post('/admin/login', ['email' => 'admin@example.ch', 'password' => 'Sehr-geheim-2026!'], '/admin/login');
+$noRem->post('/admin/login/faktor', ['code' => $codes[3]], '/admin/login/faktor');
+check('Ohne Häkchen kein Cookie', !isset($noRem->cookies['kb_staff']) && $noRem->get('/admin')['status'] === 200);
+$r = $dev->post('/admin/profil/geraete', ['id' => 'all'], '/admin/profil');
+$gone = new Client($base);
+$gone->cookies['kb_staff'] = $dev->cookies['kb_staff'] ?? $tok1;
+check('«Alle abmelden» beendet gemerkte Anmeldungen', $gone->get('/admin')['status'] === 303
+    && (int)$val("SELECT COUNT(*) FROM remember_tokens WHERE kind = 'staff'") === 0);
+$rm2 = new Client($base);
+$rm2->cookies['kb_staff'] = $tok1;
+check('Altes Cookie nach «Alle abmelden» ungültig', $rm2->get('/admin')['status'] === 303);
+
 $r = $admin->req('POST', '/admin/kategorien', ['name' => 'Ohne Token']);
 check('POST ohne CSRF-Token abgelehnt (419)', $r['status'] === 419);
 

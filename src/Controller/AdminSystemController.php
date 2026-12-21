@@ -35,6 +35,7 @@ final class AdminSystemController
         $r->post('/admin/profil/totp/entfernen', [self::class, 'profileTotpRemove']);
         $r->post('/admin/profil/passkey/{id}/loeschen', [self::class, 'profilePasskeyDelete']);
         $r->post('/admin/profil/codes', [self::class, 'profileCodes']);
+        $r->post('/admin/profil/geraete', [self::class, 'profileDevices']);
         $r->get('/admin/benutzer', [self::class, 'users']);
         $r->post('/admin/benutzer', [self::class, 'createUser']);
         $r->post('/admin/benutzer/{id}', [self::class, 'userAction']);
@@ -68,7 +69,18 @@ final class AdminSystemController
             'codesLeft' => (int)Db::value('SELECT COUNT(*) FROM recovery_codes WHERE user_id = :u AND used_at IS NULL', ['u' => $u['id']]),
             'secret' => $secret, 'uri' => Totp::uri($secret, (string)$u['email'], Settings::get('site_name')),
             'newCodes' => is_array($codes) ? $codes : null,
+            'devices' => Auth::staffDevices((int)$u['id']),
         ], 'admin/layout');
+    }
+
+    /** Gemerkte Anmeldungen abmelden (einzeln oder alle) – Änderungswunsch 24. */
+    public static function profileDevices(Request $r): void
+    {
+        $u = Auth::requireStaff();
+        $id = $r->input('id');
+        Auth::revokeRemembered((int)$u['id'], $id === 'all' ? null : (int)$id);
+        Session::flash('ok', $id === 'all' ? 'Alle gemerkten Anmeldungen beendet.' : 'Gerät abgemeldet.');
+        throw new Redirect('/admin/profil');
     }
 
     public static function profilePassword(Request $r): void

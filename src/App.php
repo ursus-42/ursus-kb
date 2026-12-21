@@ -9,6 +9,7 @@ use App\Controller\ApiController;
 use App\Controller\AuthController;
 use App\Controller\FrontController;
 use App\Controller\InstallController;
+use App\Core\Auth;
 use App\Core\Config;
 use App\Core\HttpException;
 use App\Core\Redirect;
@@ -46,6 +47,7 @@ final class App
             }
             Session::start($r->isSecure());
             Session::rotateOld();
+            Auth::resumeStaff();
             if ($r->method === 'POST') {
                 Session::checkCsrf($r);
             }

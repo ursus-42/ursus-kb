@@ -4,8 +4,9 @@
     <?= icon('key') ?> Mit Passkey anmelden
   </button>
   <p class="passkey-msg small" role="status" aria-live="polite"></p>
+  <label class="check"><input type="checkbox" id="l-remember" name="remember" value="1" form="login-pw" data-remember> 90 Tage auf diesem Gerät angemeldet bleiben</label>
   <div class="divider"><span>oder mit Passwort</span></div>
-  <form method="post" action="<?= url('/admin/login') ?>">
+  <form id="login-pw" method="post" action="<?= url('/admin/login') ?>">
     <?= csrf_field() ?>
     <label for="l-email">Mailadresse<span class="req">*</span></label>
     <input id="l-email" type="email" name="email" required autocomplete="username webauthn" value="<?= e(old('email')) ?>">

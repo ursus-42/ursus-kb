@@ -56,6 +56,7 @@ final class AuthController
     {
         $u = Auth::checkPassword($r->input('email'), (string)($_POST['password'] ?? ''));
         Session::regenerate();
+        $_SESSION['pending_remember'] = $r->input('remember') === '1';
         if (Auth::hasSecondFactor((int)$u['id'])) {
             $_SESSION['pending_uid'] = (int)$u['id'];
             $_SESSION['pending_at'] = time();
@@ -100,7 +101,9 @@ final class AuthController
 
     private static function complete(array $u, string $how): never
     {
-        Auth::loginAs($u);
+        $remember = !empty($_SESSION['pending_remember']);
+        unset($_SESSION['pending_remember']);
+        Auth::loginAs($u, $remember);
         Audit::log('login', 'user:' . $u['id'], $how);
         $to = (string)($_SESSION['after_login'] ?? '/admin');
         unset($_SESSION['after_login']);
@@ -191,7 +194,9 @@ final class AuthController
             return;
         }
         Db::run('UPDATE passkeys SET sign_count = :s, last_used_at = NOW() WHERE id = :id', ['s' => $res['sign_count'], 'id' => $pk['id']]);
-        Auth::loginAs($u);
+        $remember = !empty($r->json()['remember']) || !empty($_SESSION['pending_remember']);
+        unset($_SESSION['pending_remember']);
+        Auth::loginAs($u, $remember);
         Audit::log('login', 'user:' . $u['id'], 'Passkey ' . $pk['label']);
         $to = (string)($_SESSION['after_login'] ?? '/admin');
         unset($_SESSION['after_login']);

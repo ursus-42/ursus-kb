@@ -1,4 +1,4 @@
-<?php /** @var array $u @var list<array> $passkeys @var int $codesLeft @var string $secret @var string $uri @var ?array $newCodes */ ?>
+<?php /** @var list<array> $devices @var array $u @var list<array> $passkeys @var int $codesLeft @var string $secret @var string $uri @var ?array $newCodes */ ?>
 <h1>Profil und Anmeldung</h1>
 <?php if ($newCodes !== null): ?>
 <section class="card alert-box">
@@ -45,6 +45,21 @@
     <form method="post" action="<?= url('/admin/profil/codes') ?>" data-confirm="Neue Codes erzeugen? Die bisherigen gelten dann nicht mehr."><?= csrf_field() ?><button class="btn btn-sm">Neue Codes erzeugen</button></form>
   </section>
 </div>
+<section class="card">
+  <h2><?= icon('user') ?> Angemeldete Geräte</h2>
+  <p class="small muted">Geräte, auf denen «90 Tage angemeldet bleiben» gewählt wurde. Abmelden, Passwort ändern oder Sperren des Kontos beendet sie.</p>
+  <?php if ($devices === []): ?><p class="muted">Keine gemerkten Anmeldungen.</p><?php else: ?>
+  <table class="table">
+    <thead><tr><th>Gerät</th><th>Angemeldet seit</th><th>Zuletzt genutzt</th><th>Gültig bis</th><th></th></tr></thead>
+    <tbody><?php foreach ($devices as $d): ?>
+      <tr><td><?= e(device_label((string)$d['user_agent'])) ?><?= $d['current'] ? ' <span class="badge badge-ok">dieses Gerät</span>' : '' ?></td>
+        <td><?= fmt_date($d['created_at'], true) ?></td><td><?= fmt_date($d['last_used_at'], true) ?></td><td><?= fmt_date($d['expires_at']) ?></td>
+        <td class="row-actions"><form method="post" action="<?= url('/admin/profil/geraete') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$d['id'] ?>"><button class="btn btn-sm">Abmelden</button></form></td></tr>
+    <?php endforeach ?></tbody>
+  </table>
+  <form method="post" action="<?= url('/admin/profil/geraete') ?>" data-confirm="Alle gemerkten Anmeldungen beenden?"><?= csrf_field() ?><input type="hidden" name="id" value="all"><button class="btn btn-sm btn-danger">Alle abmelden</button></form>
+  <?php endif ?>
+</section>
 <section class="card form">
   <h2>Passwort ändern</h2>
   <form method="post" action="<?= url('/admin/profil/passwort') ?>" class="row3">
